@@ -165,8 +165,45 @@ class Database:
                 connection.execute(statement)
 
     def init_schema(self):
-        """Create the tables if they do not exist yet."""
+        """Create the tables if they do not exist yet, then update older databases."""
         self.run_script(SCHEMA_FILES[self.engine])
+        self._add_completed_by()
+
+    def _column_names(self, connection, table):
+        """`table` is always a constant written in the code."""
+        if self.engine == "mysql":
+            rows = connection.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema = DATABASE() AND table_name = ?", (table,)
+            ).fetchall()
+            return {row[0] for row in rows}
+        return {row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
+
+    def _add_completed_by(self):
+        """Sprint 3: stage_progress also keeps who completed each stage.
+
+        Databases created in Sprint 2 do not have the column. It is added and,
+        for stages already completed, filled with the user who recorded them
+        (in Sprint 2 that column held the last person who changed the stage).
+        """
+        with self.connect() as connection:
+            if "completed_by" in self._column_names(connection, "stage_progress"):
+                return
+            if self.engine == "mysql":
+                connection.execute(
+                    "ALTER TABLE stage_progress ADD COLUMN completed_by INT NULL, "
+                    "ADD CONSTRAINT fk_progress_completed_by FOREIGN KEY (completed_by) "
+                    "REFERENCES users (id) ON DELETE RESTRICT"
+                )
+            else:
+                connection.execute(
+                    "ALTER TABLE stage_progress ADD COLUMN completed_by INTEGER "
+                    "REFERENCES users (id) ON DELETE RESTRICT"
+                )
+            connection.execute(
+                "UPDATE stage_progress SET completed_by = recorded_by "
+                "WHERE completed_at IS NOT NULL AND completed_by IS NULL"
+            )
 
     def drop_all_tables(self):
         """Remove every table of the project. Used by tests and by a full reset."""

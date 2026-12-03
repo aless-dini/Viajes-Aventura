@@ -29,7 +29,14 @@ class ReservationService:
     def book(self, session, departure_id, passengers):
         """Store the reservation only if there are enough free slots right now."""
         _, reservation = self.prepare(session, departure_id, passengers)
-        reservation_id, available = self._repository.create(session.user_id, reservation)
+        reservation_id, available, repeated = self._repository.create(
+            session.user_id, reservation
+        )
+        if repeated:
+            raise BusinessRuleError(
+                "Ya hay una reserva confirmada en esta salida para el documento "
+                f"{', '.join(repeated)}. Cada persona ocupa un solo cupo por salida."
+            )
         if reservation_id is None:
             raise NoSlotsError(
                 f"No hay cupos suficientes: quedan {available} y pediste "

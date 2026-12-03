@@ -40,3 +40,8 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 
 # Password given to every user of the sample data (python init_db.py --seed).
 SEED_PASSWORD = os.getenv("SEED_PASSWORD", "")
+
+# Only for demonstrations: run the program as if today were this date (AAAA-MM-DD),
+# for example to record the progress of a trip that starts in the future.
+# Leave it empty in normal use.
+APP_TODAY = os.getenv("APP_TODAY", "").strip()

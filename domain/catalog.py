@@ -30,3 +30,19 @@ class DepartureOffer:
     @property
     def route(self):
         return " -> ".join(item.destination for item in self.itinerary)
+
+
+@dataclass(frozen=True)
+class PackageListItem:
+    """A package as the administrator sees it."""
+
+    package_id: int
+    name: str
+    price: int
+    active: bool
+    departures: int
+    itinerary: tuple = ()
+
+    @property
+    def route(self):
+        return " -> ".join(item.destination for item in self.itinerary)

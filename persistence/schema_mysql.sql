@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS stage_progress (
     started_at        DATETIME    NOT NULL,
     completed_at      DATETIME    NULL,
     recorded_by       INT         NOT NULL,
+    completed_by      INT         NULL,
     CONSTRAINT uq_progress_passenger_stop UNIQUE (passenger_id, itinerary_stop_id),
     CONSTRAINT chk_progress_status CHECK (status IN ('in_progress', 'completed')),
     CONSTRAINT chk_progress_dates CHECK (completed_at IS NULL OR completed_at >= started_at),
@@ -105,5 +106,7 @@ CREATE TABLE IF NOT EXISTS stage_progress (
     CONSTRAINT fk_progress_stop FOREIGN KEY (itinerary_stop_id)
         REFERENCES itinerary_stops (id) ON DELETE RESTRICT,
     CONSTRAINT fk_progress_recorded_by FOREIGN KEY (recorded_by)
+        REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_progress_completed_by FOREIGN KEY (completed_by)
         REFERENCES users (id) ON DELETE RESTRICT
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

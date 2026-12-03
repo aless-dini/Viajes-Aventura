@@ -107,9 +107,11 @@ La regla "al menos dos destinos para ofrecer el paquete" se valida en la capa de
 | status | TEXT / VARCHAR(12) | `in_progress` o `completed` |
 | started_at | TEXT / DATETIME | NOT NULL |
 | completed_at | TEXT / DATETIME | nulo mientras cursa; `>= started_at` |
-| recorded_by | INTEGER / INT | FK → users (administrador responsable) |
+| recorded_by | INTEGER / INT | FK → users (administrador que registró el **inicio**) |
+| completed_by | INTEGER / INT | FK → users (administrador que registró el **término**); nulo mientras cursa. *Agregada en Sprint 3.* |
 
 `UNIQUE (passenger_id, itinerary_stop_id)`: un avance por pasajero y etapa. Sin fila = etapa no iniciada.
+Cada cambio conserva su fecha y su responsable: `started_at` + `recorded_by` para el inicio y `completed_at` + `completed_by` para el término. Como las etapas solo avanzan (pendiente → en curso → completada), esos dos pares son el historial completo de la etapa.
 El estado del pasajero se **deriva**: sin avances = *pendiente*; todas las etapas completadas = *finalizado*; si no, *viajando*.
 
 ## Reglas de borrado
@@ -130,3 +132,9 @@ El estado del pasajero se **deriva**: sin avances = *pendiente*; todas las etapa
 5. Nuevas tablas `departures`, `passengers` y `stage_progress`.
 6. Script equivalente para MySQL 8 (InnoDB, `DATE`/`DATETIME`, restricciones con nombre).
 7. Se resuelve el pendiente de v1 sobre RF13: los paquetes no se borran, se desactivan.
+
+## Cambios de Sprint 3
+
+1. `stage_progress.completed_by` (FK → `users`): en v2 había un solo responsable por etapa y el término lo sobrescribía. Ahora el inicio y el término guardan cada uno su fecha y su responsable.
+2. Migración automática: al iniciar, `Database.init_schema()` agrega la columna a una base creada en Sprint 2 y la completa con `recorded_by` en las etapas ya terminadas. No se pierden datos.
+3. Regla de negocio sin columna nueva: un mismo documento no puede tener dos reservas confirmadas en la misma salida. No se puede expresar con `UNIQUE` (la salida está en `reservations` y las canceladas liberan el documento), así que se comprueba dentro de la transacción que bloquea la salida.
