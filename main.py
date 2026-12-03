@@ -1,5 +1,7 @@
 """Entry point: log in and use the menu of your role, with the engine chosen in .env."""
 
+from datetime import date, datetime
+
 import config
 from business.auth_service import AuthService
 from domain.exceptions import ViajesAventuraError
@@ -21,8 +23,22 @@ def prepare_admin(auth):
     return False
 
 
+def build_clock():
+    """Real clock, or the demonstration date of APP_TODAY with the current time."""
+    if not config.APP_TODAY:
+        return datetime.now
+    try:
+        fixed_day = date.fromisoformat(config.APP_TODAY)
+    except ValueError:
+        raise ViajesAventuraError(
+            "APP_TODAY debe tener el formato AAAA-MM-DD (o quedar vacío)."
+        ) from None
+    return lambda: datetime.combine(fixed_day, datetime.now().time())
+
+
 def main():
     try:
+        clock = build_clock()
         db = create_database()
         db.init_schema()
         auth = AuthService(UserRepository(db))
@@ -32,9 +48,11 @@ def main():
         print(f"Error: {error}")
         return
     print(f"Base de datos en uso -> {db.describe()}")
+    if config.APP_TODAY:
+        print(f"ATENCIÓN: fecha simulada para demostración -> {config.APP_TODAY}")
     input("Presiona Enter para comenzar...")
     try:
-        StartMenu(db, auth).run()
+        StartMenu(db, auth, clock=clock).run()
         print("Hasta pronto.")
     except (KeyboardInterrupt, EOFError):
         print("\nPrograma cerrado.")

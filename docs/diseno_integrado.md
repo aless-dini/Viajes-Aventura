@@ -1,4 +1,6 @@
-# Diseño integrado – Sprint 2
+# Diseño integrado – Sprints 2 y 3
+
+*Actualizado en Sprint 3 para reflejar el código: BPMN 3, casos de uso, clases y arquitectura.*
 
 Cuatro perspectivas de la misma solución: procesos (BPMN), casos de uso, clases y base de datos ([modelo físico v2](modelo_fisico_v2.md)).
 Los diagramas están en Mermaid; GitHub los dibuja automáticamente.
@@ -70,21 +72,28 @@ flowchart LR
     subgraph CLI[Cliente]
         R0((Inicio)) --> R1[Elegir paquete y salida]
         R1 --> R2[Ingresar pasajeros: nombre y documento]
+        R8 --> H1[Consultar reserva e historial del viaje]
     end
     subgraph SIS[Sistema]
-        R2 --> R3[Calcular cupos disponibles]
-        R3 --> R4{¿Cupos ≥ pasajeros?}
+        R2 --> R3[Bloquear la salida y calcular cupos]
+        R3 --> R3b{¿Algún documento ya reservado en esta salida?}
+        R3b -->|Sí| R5b[Mostrar: ya hay una reserva para ese documento]
+        R5b --> R6((Reserva rechazada))
+        R3b -->|No| R4{¿Cupos ≥ pasajeros?}
         R4 -->|No| R5[Mostrar: No hay cupos suficientes]
-        R5 --> R6((Reserva rechazada))
+        R5 --> R6
         R4 -->|Sí| R7[Guardar reserva, precio contratado y pasajeros]
         R7 --> R8[Mostrar confirmación]
+        T1 --> T2{¿Viaje iniciado, reserva confirmada, etapas anteriores completadas?}
+        T2 -->|No| T3[Mostrar el motivo]
+        T2 -->|Sí| T4[Guardar estado, fecha y responsable]
+        T4 --> H1
     end
     subgraph ADM[Administrador]
-        R8 --> T1[Registrar inicio de etapa por pasajero]
-        T1 --> T2[Registrar término de etapa]
-        T2 --> T3{¿Quedan etapas?}
-        T3 -->|Sí| T1
-        T3 -->|No| T4((Viaje finalizado))
+        R8 --> T1[Registrar inicio o término de una etapa]
+        T4 --> T5{¿Quedan etapas?}
+        T5 -->|Sí| T1
+        T5 -->|No| T6((Viaje finalizado))
     end
 ```
 
@@ -106,27 +115,33 @@ flowchart LR
         UC6([Programar salida])
         UC7([Consultar paquetes disponibles])
         UC8([Reservar con pasajeros])
-        UC9([Consultar mis reservas])
+        UC9([Consultar mis reservas e historial])
         UC10([Cancelar reserva])
         UC11([Registrar avance de etapa])
         UC12([Consultar pasajeros por paquete, período y estado])
         UC13([Iniciar sesión])
+        UC14([Registrarse como cliente])
+        UC15([Consultar reservas y su avance])
+        UC16([Retirar o reactivar paquete])
     end
-    ADMIN --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC11 & UC12 & UC13
-    CLIENT --- UC7 & UC8 & UC9 & UC10 & UC13
+    ADMIN --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC16 & UC15 & UC11 & UC12 & UC13
+    CLIENT --- UC14 & UC13 & UC2 & UC7 & UC8 & UC9 & UC10
     UC8 -. include .-> UC7
+    UC11 -. include .-> UC15
 ```
 
-| Hito | Casos de uso |
-|---|---|
-| 1 · Destinos | UC1–UC4 (CRUD implementado en este sprint) |
-| 2 · Paquetes | UC5, UC6, UC7 |
-| 3 · Reservas y viaje | UC8–UC12 |
-| Transversal | UC13 |
+| Hito | Casos de uso | Sprint en que se implementó |
+|---|---|---|
+| 1 · Destinos | UC1–UC4 | Sprint 2 |
+| 2 · Paquetes | UC5, UC6, UC16 · UC7 | Sprint 3 · Sprint 2 |
+| 3 · Reservas y viaje | UC8, UC9, UC10 · UC11, UC12, UC15 | Sprint 2 · Sprint 3 |
+| Transversal | UC13, UC14 | Sprint 2 |
 
 ---
 
 ## UML de clases (dominio)
+
+Nombres y operaciones iguales a los del código (`domain/`). Las clases de solo lectura (`DepartureOffer`, `ReservationSummary`, `StageStatus`) muestran datos calculados por las consultas.
 
 ```mermaid
 classDiagram
@@ -139,78 +154,131 @@ classDiagram
         +retire() None
         +reactivate() None
     }
-    class TravelPackage {
+    class Package {
         -id: int
         -name: str
+        -description: str
         -price: int
+        -destination_ids: tuple
         -active: bool
-        +add_stop(destination, order) None
-        +get_itinerary() list~ItineraryStop~
-        +validate_itinerary() None
-    }
-    class ItineraryStop {
-        -id: int
-        -visit_order: int
-        +change_order(new_order) None
     }
     class Departure {
-        -id: int
-        -start_date: date
-        -end_date: date
-        -total_slots: int
-        +available_slots(occupied) int
-        +can_accept(passengers) bool
+        +package_id: int
+        +start_date: date
+        +end_date: date
+        +total_slots: int
+        +parse_date(value, field)$
+    }
+    class DepartureOffer {
+        departure_id: int
+        price: int
+        available_slots: int
+        itinerary: tuple
+        +route() str
     }
     class Reservation {
-        -id: int
-        -unit_price: int
-        -total_cost: int
-        -status: str
-        -created_at: datetime
-        +add_passenger(passenger) None
-        +cancel() None
+        +departure_id: int
+        +unit_price: int
+        +passengers: list
+        +total_cost() int
     }
     class Passenger {
-        -id: int
-        -full_name: str
-        -document_id: str
-        +trip_status() str
+        +full_name: str
+        +document_id: str
+        +normalize_document(value)$
     }
-    class StageProgress {
-        -status: str
-        -started_at: datetime
-        -completed_at: datetime
-        +complete(when) None
+    class StageStatus {
+        status: str
+        started_at: datetime
+        started_by: str
+        completed_at: datetime
+        completed_by: str
     }
     class User {
         -id: int
         -full_name: str
         -email: str
         -role: str
+        +register_failed_login(now) None
+        +is_locked(now) bool
+    }
+    class Session {
+        user_id: int
+        full_name: str
+        role: str
+        +is_admin() bool
     }
 
-    TravelPackage "1" *-- "0..*" ItineraryStop : incluye
-    Destination "1" <-- "0..*" ItineraryStop : se usa en
-    TravelPackage "1" o-- "0..*" Departure : se ofrece en
+    Package "1" o-- "2..10" Destination : itinerario ordenado
+    Package "1" <-- "0..*" Departure : se ofrece en
     Departure "1" <-- "0..*" Reservation : reserva
+    DepartureOffer ..> Departure : muestra
+    Reservation "1" *-- "1..10" Passenger : incluye
+    Passenger "1" -- "0..*" StageStatus : avanza
     User "1" <-- "0..*" Reservation : realiza
-    Reservation "1" *-- "1..*" Passenger : incluye
-    Passenger "1" *-- "0..*" StageProgress : avanza
-    ItineraryStop "1" <-- "0..*" StageProgress : etapa
-    User "1" <-- "0..*" StageProgress : registra
+    User "1" <-- "0..*" StageStatus : registra inicio y término
+    User ..> Session : inicia
 ```
+
+### Servicios (capa de negocio)
+
+```mermaid
+classDiagram
+    class AuthService {
+        +register_client()
+        +login() Session
+        +ensure_admin()
+    }
+    class DestinationService {
+        +create()
+        +update()
+        +remove()
+        +reactivate()
+    }
+    class PackageService {
+        +create_package()
+        +schedule_departure()
+        +retire_package()
+        +reactivate_package()
+    }
+    class CatalogService {
+        +available_departures()
+        +upcoming_departures()
+        +get_offer()
+    }
+    class ReservationService {
+        +prepare()
+        +book()
+        +my_reservations()
+        +trip_progress()
+        +cancel()
+    }
+    class TripService {
+        +list_reservations()
+        +reservation_detail()
+        +record_stage()
+        +passenger_report()
+    }
+    ReservationService --> CatalogService
+```
+
+| Servicio | Rol que exige | Reglas que aplica |
+|---|---|---|
+| `DestinationService` | administrador para cambiar | duplicados; eliminar o retirar |
+| `PackageService` | administrador | 2 a 10 destinos activos sin repetir; precio fijo; salida futura y sin fecha repetida |
+| `ReservationService` | cliente | salida futura de paquete activo; cupos; documento no repetido en la salida; solo reservas propias |
+| `TripService` | administrador | viaje iniciado; reserva confirmada; etapas en orden y solo hacia adelante; todo o nada |
 
 ### Justificación de las relaciones
 
 | Relación | Multiplicidad | Por qué |
 |---|---|---|
-| TravelPackage – ItineraryStop | 1 a 0..* (composición) | Una etapa no existe sin su paquete. En preparación puede tener 0; para ofrecerlo, `validate_itinerary()` exige al menos 2. |
-| Destination – ItineraryStop | 1 a 0..* | Un mismo destino se reutiliza en muchos paquetes (Hito 1). |
-| TravelPackage – Departure | 1 a 0..* | El mismo paquete se ofrece en distintas fechas con cupos propios (Hito 2). |
+| Package – Destination | 1 a 2..10 (agregación, tabla `itinerary_stops`) | Un destino existe sin el paquete y se reutiliza en muchos (Hito 1); el orden de visita está en `visit_order`. |
+| Package – Departure | 1 a 0..* | El mismo paquete se ofrece en distintas fechas con cupos propios (Hito 2). |
 | Departure – Reservation | 1 a 0..* | Las reservas de dos fechas distintas quedan separadas. |
-| Reservation – Passenger | 1 a 1..* (composición) | Una reserva es para uno o varios pasajeros; cada uno ocupa un cupo. |
-| Passenger – StageProgress | 1 a 0..* | Permite saber qué etapas completó y cuál cursa (Hito 3). |
-| User – StageProgress | 1 a 0..* | Guarda qué administrador registró cada avance. |
+| Reservation – Passenger | 1 a 1..10 (composición) | Una reserva es para uno o varios pasajeros; cada uno ocupa un cupo. |
+| Passenger – StageStatus | 1 a 0..* | Permite saber qué etapas completó y cuál cursa (Hito 3). |
+| User – StageStatus | 1 a 0..* | Guarda qué administrador registró el inicio y cuál el término. |
 
 ---
 
@@ -218,10 +286,12 @@ classDiagram
 
 ```mermaid
 flowchart TB
-    P["Presentación<br/>presentation/destination_menu.py<br/>pide datos y muestra mensajes"]
-    S["Servicio / Negocio<br/>business/destination_service.py<br/>reglas del caso de uso: duplicados, eliminar o retirar"]
-    D["Dominio<br/>domain/destination.py<br/>entidad que valida sus propios datos"]
-    R["Persistencia<br/>persistence/destination_repository.py + database.py<br/>SQL parametrizado y conexión SQLite / MySQL"]
+    M["main.py<br/>lee .env, crea la base y abre el inicio"]
+    P["Presentación · presentation/<br/>start_menu · admin_menu · client_menu<br/>destination_menu · package_menu · trip_view"]
+    S["Servicio / Negocio · business/<br/>auth · permissions · destination · package<br/>catalog · reservation · trip"]
+    D["Dominio · domain/<br/>Destination · Package · Departure · Reservation<br/>Passenger · User · Session"]
+    R["Persistencia · persistence/<br/>repositorios + database.py<br/>SQL parametrizado · SQLite / MySQL"]
+    M --> P
     P --> S
     S --> D
     S --> R
@@ -230,10 +300,10 @@ flowchart TB
 
 | Capa | Hace | No hace |
 |---|---|---|
-| Presentación | `input()` / `print()`, captura errores y los muestra | No valida reglas ni usa SQL |
-| Servicio | Coordina el caso de uso y aplica reglas (duplicado, política de borrado) | No conoce el motor de BD |
-| Dominio | Valida nombre, país y descripción; `retire()` / `reactivate()` | No sabe guardar |
-| Persistencia | SQL con parámetros `?`; traduce a `%s` en MySQL; convierte errores del motor en `DatabaseError` | No decide reglas del negocio |
+| Presentación | `input()` / `print()`, arma los menús por rol, captura errores y los muestra | No valida reglas ni usa SQL |
+| Servicio | Comprueba la sesión y el rol, coordina el caso de uso y aplica reglas | No conoce el motor de BD |
+| Dominio | Las entidades validan sus propios datos; regla de avance de etapas (`check_stage_change`) | No sabe guardar |
+| Persistencia | SQL con parámetros `?`; traduce a `%s` en MySQL; bloquea la salida al reservar; convierte errores del motor en `DatabaseError`; migra bases antiguas | No decide reglas del negocio |
 
 ---
 
@@ -245,3 +315,4 @@ flowchart TB
 | "Guardar `available_slots` puede quedar desincronizado al cancelar." | Cancelar la reserva 5 (2 pasajeros) y revisar la salida 3: con el cálculo da 11 disponibles sin tocar nada más. | **Aceptada:** los cupos se calculan. Preguntas 3 y 5. |
 | "Si se edita el itinerario de un paquete, las reservas antiguas mostrarían el itinerario nuevo." | Reserva 4 de *Costa y Capital*: si se cambiara Valparaíso por otro destino, el historial cambiaría. | **Aceptada como regla de negocio:** no se edita el itinerario de un paquete con salidas; se crea uno nuevo. Se evaluó copiar el itinerario en cada reserva y se **descartó** por duplicar datos. |
 | "Guardar el estado del pasajero (pendiente/viajando/finalizado) en una columna." | Con la consulta derivada de `stage_progress` se obtienen los mismos conteos (pregunta 6). | **Descartada:** una columna podría contradecir los avances registrados. |
+| "El término de una etapa sobrescribe `recorded_by`: se pierde quién registró el inicio." *(Sprint 3)* | Completar Mendoza en la reserva 1: con v2, el responsable del inicio se reemplazaba. | **Aceptada con cambio:** se propuso una tabla de historial aparte; se eligió agregar `completed_by`, porque las etapas solo avanzan y dos pares fecha/responsable bastan. |

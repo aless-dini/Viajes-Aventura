@@ -3,7 +3,9 @@
 Sistema de gestión de destinos, paquetes turísticos y reservas para la agencia Viajes Aventura.
 Proyecto ES4 · TI3021 Programación Orientada a Objeto Seguro.
 
-**Sprint 2:** diseño integrado de los tres hitos, CRUD de Destinos por capas con SQLite y MySQL, e inicio de sesión con roles: el **administrador** gestiona destinos y el **cliente** ve paquetes, reserva y sigue su viaje.
+**Sprint 2:** diseño integrado de los tres hitos, CRUD de Destinos por capas con SQLite y MySQL, e inicio de sesión con roles.
+
+**Sprint 3 (integración):** el **administrador** gestiona destinos, prepara paquetes con sus salidas, consulta reservas, registra el avance del viaje y revisa pasajeros por paquete, período y estado; el **cliente** se registra, reserva para sus pasajeros y consulta sus reservas y el historial de su viaje.
 
 ## Estructura por capas
 
@@ -15,18 +17,23 @@ Viajes-Aventura/
 │   ├── admin_menu.py             # Menú del administrador
 │   ├── client_menu.py            # Menú del cliente
 │   ├── destination_menu.py       # CRUD de Destinos
+│   ├── package_menu.py           # Paquetes y salidas (administrador)
+│   ├── trip_view.py              # Reservas y avance con historial
 │   └── catalog_view.py
 ├── business/                     # Servicio / negocio: reglas de cada caso de uso
 │   ├── auth_service.py           # Registro, login, bcrypt y bloqueo
 │   ├── permissions.py            # Control de acceso por rol
 │   ├── destination_service.py
+│   ├── package_service.py        # Paquetes y salidas
 │   ├── catalog_service.py
 │   ├── reservation_service.py
+│   ├── trip_service.py           # Reservas, avance e informe (administrador)
 │   └── exceptions.py
 ├── domain/                       # Dominio: entidades que validan sus propios datos
 │   ├── destination.py
 │   ├── user.py                   # User y Session
-│   ├── reservation.py            # Reservation y Passenger
+│   ├── package.py                # Package y Departure
+│   ├── reservation.py            # Reservation, Passenger y regla de avance
 │   ├── catalog.py
 │   ├── validation.py
 │   └── exceptions.py
@@ -102,6 +109,7 @@ SEED_PASSWORD=otra_clave_segura2
 ```
 
 - **ADMIN_EMAIL / ADMIN_PASSWORD:** al iniciar, el programa crea esa cuenta de administrador si no existe (si ya existe, no la modifica). El registro público solo crea clientes.
+- **APP_TODAY** (opcional, solo para demostrar): fecha simulada `AAAA-MM-DD`. El programa la muestra al iniciar. Dejarla comentada en el uso normal.
 - **SEED_PASSWORD:** contraseña de todos los usuarios de los datos de ejemplo: `admin@viajesaventura.test` (administrador), `ana@correo.test`, `pedro@correo.test` y `carla@correo.test` (clientes).
 
 Las contraseñas se guardan con hash `bcrypt`, nunca en texto. Tras 3 intentos fallidos la cuenta se bloquea 5 minutos.
@@ -125,19 +133,33 @@ Pantalla de inicio: **1. Iniciar sesión**, **2. Registrarme como cliente**, **0
 **Menú del cliente**
 
 ```
-1. Ver paquetes disponibles        (itinerario, fechas, precio y cupos libres)
-2. Ver detalle de una salida
-3. Reservar un paquete             (pasajeros con nombre y RUT/pasaporte; muestra el total antes de confirmar)
-4. Mis reservas
-5. Ver pasajeros y avance de una reserva   ([x] completada, [>] en curso, [ ] pendiente)
-6. Cancelar una reserva            (solo propias y antes de que empiece el viaje)
-7. Ver destinos
+1. Ver paquetes disponibles        (tabla con fechas, precio y cupos; luego el detalle de una salida, opcional)
+2. Reservar un paquete             (muestra el detalle, pide pasajeros con nombre y RUT/pasaporte y el total antes de confirmar)
+3. Mis reservas                    (vigentes e historial)
+4. Ver pasajeros, avance e historial ([x] completada, [>] en curso, [ ] pendiente; fecha y responsable de cada cambio)
+5. Cancelar una reserva            (solo propias y antes de que empiece el viaje)
+6. Ver destinos
 0. Cerrar sesión
 ```
 
-Reglas: solo se reservan salidas futuras de paquetes activos; si los cupos no alcanzan se muestra "No hay cupos suficientes" y no se guarda nada; la reserva guarda el precio contratado; un cliente no puede ver ni cancelar reservas de otra persona.
+Reglas: solo se reservan salidas futuras de paquetes activos; si los cupos no alcanzan se muestra "No hay cupos suficientes" y no se guarda nada; una persona (mismo documento) no puede estar dos veces en la misma salida; la reserva guarda el precio contratado; un cliente no puede ver ni cancelar reservas de otra persona.
 
-**Menú del administrador:** 1. Gestionar destinos (CRUD) · 2. Ver próximas salidas de paquetes · 0. Cerrar sesión.
+**Menú del administrador**
+
+```
+1. Gestionar destinos                      (CRUD, ver más abajo)
+2. Gestionar paquetes y salidas
+3. Ver próximas salidas de paquetes        (tabla y detalle opcional)
+4. Consultar reservas                      (todas o las de una salida)
+5. Ver pasajeros y avance de una reserva
+6. Registrar avance del viaje              (un pasajero o todos; en curso o completada)
+7. Pasajeros por paquete, período y estado (pendiente, viajando, finalizado)
+0. Cerrar sesión
+```
+
+**Paquetes y salidas:** 1. Registrar paquete (nombre, descripción, precio fijo por persona y de 2 a 10 destinos activos en orden de visita) · 2. Listar paquetes · 3. Programar salida (fechas DD-MM-AAAA posteriores a hoy y cupos) · 4. Retirar paquete · 5. Reactivar paquete. El precio y el itinerario no se modifican: un paquete que ya no sirve se retira y sus reservas se conservan.
+
+**Avance del viaje:** las etapas avanzan en el orden del itinerario y solo hacia adelante (pendiente → en curso → completada). No se registra avance antes de que empiece el viaje ni en reservas canceladas. Cada cambio guarda su fecha y el administrador que lo registró, y el cliente lo ve en su historial.
 
 ### CRUD de Destinos (administrador)
 
@@ -171,6 +193,21 @@ Con una base vacía, en `python main.py`, iniciar sesión como administrador y e
 6. Con los datos de ejemplo (`--seed`), opción 6 sobre *Santiago* → se retira, porque está en paquetes.
 7. Cambiar `DB_ENGINE` en `.env` y repetir los pasos con el otro motor.
 
+## Demostración del recorrido completo (Sprint 3)
+
+El administrador prepara la oferta → el cliente reserva → el administrador registra una etapa → el cliente consulta su historial. Cerrar el programa entre cada paso demuestra que todo se conserva al reiniciar.
+
+Con los datos de ejemplo (`python init_db.py --reset`):
+
+1. **Administrador** → 2. Gestionar paquetes y salidas → 1. Registrar paquete: *Capitales del Sur*, precio `380000`, destinos `5, 2` (Montevideo y Buenos Aires). Luego 3. Programar salida: `10-01-2027` al `14-01-2027`, 6 cupos.
+2. Cerrar el programa. **Ana** (`ana@correo.test`) → 2. Reservar un paquete → la salida nueva, 2 pasajeros: *Ana Rojas 11111111-1* y *Luis Rojas 22222222-2* → confirma $760.000.
+3. Probar una entrada inválida: reservar de nuevo la misma salida para `11.111.111-1` → `Ya hay una reserva confirmada en esta salida para el documento 11111111-1`.
+4. Para registrar el avance hace falta que el viaje haya empezado. Agregar en `.env` la fecha simulada `APP_TODAY=2027-01-11`, reiniciar, entrar como **administrador** → 6. Registrar avance del viaje → la reserva nueva → Enter (todos) → etapa `1` → `2` (completada).
+5. Reiniciar. **Ana** → 3. Mis reservas y 4. Ver pasajeros, avance e historial: Montevideo completada, con la fecha y el nombre del administrador que la registró.
+6. Quitar `APP_TODAY` del `.env` al terminar. Sin fecha simulada también se puede usar la reserva 1 de los datos de ejemplo (viaje de Ana ya iniciado: Santiago completada, Mendoza en curso).
+
+El mismo recorrido está automatizado en `tests/test_menus.py` → `test_complete_journey_of_slide_six_survives_a_restart`. Los casos probados, con resultado esperado, observado y corrección, están en [docs/registro_pruebas.md](docs/registro_pruebas.md).
+
 ## Validar el diseño de la base de datos
 
 ```
@@ -198,7 +235,7 @@ python -m unittest -v
 
   Sin esa variable, las pruebas de MySQL aparecen como `skipped`.
 
-Resultado esperado con ambos motores: `Ran 149 tests` y `OK`. Las pruebas comprueban:
+Resultado esperado con ambos motores: `Ran 203 tests` y `OK`. Las pruebas comprueban:
 
 - conexión, creación de las 8 tablas, claves foráneas, `CHECK`, `UNIQUE` y `rollback`;
 - consultas parametrizadas: `' OR '1'='1` no encuentra filas y un valor malicioso se guarda como texto;
@@ -209,14 +246,21 @@ Resultado esperado con ambos motores: `Ran 149 tests` y `OK`. Las pruebas compru
 - registro, login con bcrypt, mensaje genérico ante datos incorrectos y bloqueo tras 3 intentos;
 - permisos por rol: un cliente no puede modificar destinos ni ver reservas ajenas;
 - catálogo, reserva con pasajeros, mini desafío de los 3 cupos, cancelación y avance del viaje;
+- una persona no puede ocupar dos cupos de la misma salida;
+- paquetes y salidas del administrador, registro de avance con fecha y responsable, etapas en orden, informe de pasajeros;
+- el recorrido completo administrador → cliente → administrador → cliente con reinicio entre cada paso;
+- la actualización automática de una base creada en el Sprint 2;
 - las diez respuestas de validación con los datos de ejemplo.
 
 ## Documentación
 
-- [Requerimientos v2](docs/requerimientos.md)
+- [Requerimientos v3](docs/requerimientos.md)
 - [Diseño integrado: BPMN, casos de uso, clases, arquitectura y revisión con IA](docs/diseno_integrado.md)
 - [Modelo físico v2](docs/modelo_fisico_v2.md)
 - [Validación de la BD: las diez preguntas y el mini desafío](docs/validacion_bd.md)
+- [Registro de pruebas y correcciones (Sprint 3)](docs/registro_pruebas.md)
+- [Informe técnico (borrador)](docs/informe_tecnico.md)
+- [Uso de herramientas de IA](docs/uso_IA.md)
 - [Modelo físico v1](docs/modelo_fisico_v1.md) (histórico)
 
 ## Flujo de trabajo con Git

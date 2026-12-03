@@ -1,6 +1,8 @@
-# Requerimientos – Viajes Aventura (v2)
+# Requerimientos – Viajes Aventura (v3)
 
-Proyecto ES4 · TI3021 Programación Orientada a Objeto Seguro · Hito 1
+Proyecto ES4 · TI3021 Programación Orientada a Objeto Seguro · Sprint 3 (integración)
+
+**Cambios de v3:** RF09, RF11, RF12, RF13 y RF16 ajustados a lo implementado; se agrega RF18. El detalle está en "Cambios respecto de v2", al final.
 
 Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una forma de comprobarlo).
 
@@ -18,15 +20,16 @@ Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una
 | RF06 | Eliminar o retirar destino | El administrador debe poder eliminar un destino. Si está incluido en algún paquete, se retira en vez de borrarse. | Alta | Un destino nunca usado desaparece; uno usado en un paquete queda "Retirado", deja de listarse como disponible y los paquetes y reservas anteriores lo conservan. Un destino retirado se puede reactivar. |
 | RF07 | Listar destinos | El sistema debe mostrar los destinos activos y, a pedido, también los retirados. | Alta | Se listan id, nombre, país, estado y descripción de cada destino. |
 | RF08 | Crear paquete turístico | El administrador debe poder crear un paquete con nombre, precio fijo por persona y al menos dos destinos activos en un orden de visita. | Alta | El paquete queda guardado con su itinerario ordenado; no se acepta con menos de dos destinos, con un destino retirado ni con precio menor o igual a 0. |
-| RF09 | Programar salidas | El administrador debe poder ofrecer un paquete en distintas fechas, cada una con sus propios cupos. | Alta | Cada salida tiene fecha de inicio, término posterior y cupos ≥ 1; no se repite la fecha de inicio para el mismo paquete. |
+| RF09 | Programar salidas | El administrador debe poder ofrecer un paquete activo en distintas fechas, cada una con sus propios cupos. | Alta | Cada salida tiene fecha de inicio posterior a hoy, término posterior al inicio (máximo 60 días) y entre 1 y 60 cupos; no se repite la fecha de inicio para el mismo paquete. |
 | RF10 | Consultar disponibilidad | El sistema debe mostrar las salidas con fecha de inicio futura, su precio y sus cupos disponibles. | Alta | Los cupos disponibles se calculan como cupos totales menos pasajeros de reservas confirmadas; una salida sin cupos o ya iniciada no aparece como disponible. |
-| RF11 | Reservar salida | Un cliente con sesión iniciada debe poder reservar una salida para uno o varios pasajeros (nombre y documento). | Alta | La reserva guarda el precio contratado y sus pasajeros; si los cupos no alcanzan se muestra "No hay cupos suficientes" y no se guarda nada. |
-| RF12 | Consultar historial de reservas | El cliente debe poder ver todas sus reservas. | Alta | El cliente ve solo sus reservas, con paquete, fechas, personas, costo y estado. |
-| RF13 | Modificar y eliminar paquete | El administrador debe poder cambiar o eliminar un paquete. | Media | Los cambios se guardan; un paquete con reservas confirmadas no se puede eliminar. |
+| RF11 | Reservar salida | Un cliente con sesión iniciada debe poder reservar una salida para uno o varios pasajeros (nombre y documento). | Alta | La reserva guarda el precio contratado y sus pasajeros; si los cupos no alcanzan se muestra "No hay cupos suficientes" y no se guarda nada. Un mismo documento no puede tener dos reservas confirmadas en la misma salida. |
+| RF12 | Consultar reservas e historial | El cliente debe poder ver sus reservas y el historial de cada viaje. | Alta | El cliente ve solo sus reservas, separadas en vigentes e historial, con paquete, fechas, personas, costo y estado; en cada reserva ve el avance de sus pasajeros con la fecha y el responsable de cada cambio. |
+| RF13 | Retirar y reactivar paquete | El administrador debe poder dejar de vender un paquete y volver a ofrecerlo. El precio y el itinerario no se modifican, porque los paquetes no cambian de precio y las reservas dependen del recorrido. | Media | Un paquete retirado no aparece en la oferta ni acepta salidas nuevas; sus reservas y su historial se conservan. |
 | RF14 | Cancelar reserva | El cliente debe poder cancelar una reserva propia. | Baja | La reserva queda "cancelada" (no se borra) y sus pasajeros dejan de ocupar cupos. |
 | RF15 | Cerrar sesión | El usuario debe poder terminar su sesión. | Baja | Tras cerrar sesión, una opción protegida pide iniciar sesión de nuevo. |
-| RF16 | Registrar avance del viaje | El administrador debe registrar, por pasajero, el inicio y el término de cada etapa del itinerario. | Media | Cada avance guarda etapa, fechas y administrador responsable; se puede consultar qué etapas completó un pasajero y cuál cursa. |
-| RF17 | Consultar pasajeros | La agencia debe consultar pasajeros por paquete, período y estado (pendiente, viajando o finalizado). | Media | La consulta del período de 2026 de "Ruta del Vino" con los datos de ejemplo devuelve 5 pasajeros. |
+| RF16 | Registrar avance del viaje | El administrador debe registrar, para un pasajero o para todos los de una reserva, el inicio y el término de cada etapa del itinerario. | Media | Cada cambio guarda su fecha y el administrador que lo registró (inicio y término por separado). Las etapas solo avanzan (pendiente → en curso → completada) y en el orden del itinerario; no se registra avance en reservas canceladas ni antes de que empiece el viaje. |
+| RF17 | Consultar pasajeros | La agencia debe consultar pasajeros por paquete, período y estado (pendiente, viajando o finalizado). | Media | La consulta del período de 2026 de "Ruta del Vino" con los datos de ejemplo devuelve 5 pasajeros. Los filtros vacíos no se aplican. |
+| RF18 | Consultar reservas (administrador) | El administrador debe poder ver todas las reservas, o las de una salida, con su cliente, pasajeros y avance. | Media | Con los datos de ejemplo, la salida 2 muestra las reservas 2 y 1. |
 
 ## Requerimientos no funcionales
 
@@ -49,5 +52,17 @@ Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una
 - Una reserva puede ser para varios pasajeros; cada pasajero ocupa un cupo.
 - El precio es por persona, fijo para cada paquete, y la reserva guarda el precio contratado.
 - Los destinos no se venden sueltos, por eso no tienen precio.
-- El primer administrador se crea con un script interno, porque el registro público solo crea clientes.
+- El administrador se crea desde `.env` al iniciar el programa, porque el registro público solo crea clientes.
+- Un paquete tiene al menos dos destinos y no repite destinos en su itinerario.
 - Los montos se guardan en pesos chilenos enteros, sin decimales.
+
+## Cambios respecto de v2
+
+| Requerimiento | Cambio | Motivo |
+|---|---|---|
+| RF09 | La salida debe empezar después de hoy; límites de duración y cupos. | No tiene sentido ofrecer una fecha que ya pasó; los límites evitan errores de digitación. |
+| RF11 | Un documento no puede repetirse en la misma salida. | Fallo encontrado en Sprint 3: la misma persona ocupaba dos cupos (ver [registro de pruebas](registro_pruebas.md), caso P1). |
+| RF12 | Vigentes e historial; avance con fecha y responsable. | La guía del Sprint 3 pide que el cliente consulte sus reservas y su historial. |
+| RF13 | "Modificar y eliminar" pasa a "retirar y reactivar". | El precio es fijo y las reservas dependen del itinerario; retirar conserva el historial, igual que con los destinos. |
+| RF16 | Se separa quién registró el inicio y quién el término. | "Cada actualización conserva fecha y responsable": en v2 el término sobrescribía al responsable del inicio. |
+| RF18 | Nuevo. | La guía del Sprint 3: el administrador consulta reservas y registra avances. |

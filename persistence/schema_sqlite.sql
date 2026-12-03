@@ -85,7 +85,9 @@ CREATE TABLE IF NOT EXISTS passengers (
 );
 
 -- Progress of one passenger through one itinerary stop.
--- No row = stage not started yet.
+-- No row = stage not started yet (pending).
+-- Each change keeps its date and who recorded it:
+-- started_at + recorded_by (start) and completed_at + completed_by (end).
 CREATE TABLE IF NOT EXISTS stage_progress (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     passenger_id      INTEGER NOT NULL,
@@ -95,9 +97,11 @@ CREATE TABLE IF NOT EXISTS stage_progress (
     started_at        TEXT    NOT NULL,
     completed_at      TEXT,
     recorded_by       INTEGER NOT NULL,
+    completed_by      INTEGER,
     UNIQUE (passenger_id, itinerary_stop_id),
     CHECK (completed_at IS NULL OR completed_at >= started_at),
     FOREIGN KEY (passenger_id) REFERENCES passengers (id) ON DELETE RESTRICT,
     FOREIGN KEY (itinerary_stop_id) REFERENCES itinerary_stops (id) ON DELETE RESTRICT,
-    FOREIGN KEY (recorded_by) REFERENCES users (id) ON DELETE RESTRICT
+    FOREIGN KEY (recorded_by) REFERENCES users (id) ON DELETE RESTRICT,
+    FOREIGN KEY (completed_by) REFERENCES users (id) ON DELETE RESTRICT
 );

@@ -1,12 +1,11 @@
 """Client menu: browse packages, book, follow the trip and cancel."""
 
 from domain.exceptions import ValidationError
-from domain.reservation import Reservation
-from presentation.catalog_view import print_offer_detail, print_offers
+from domain.reservation import CANCELLED, Reservation
+from presentation.catalog_view import browse_offers, print_offer_detail, print_offers
 from presentation.console import ConsoleMenu, day, money
 from presentation.destination_menu import print_destinations
-
-STAGE_MARKS = {None: "[ ] pendiente", "in_progress": "[>] en curso", "completed": "[x] completada"}
+from presentation.trip_view import print_reservations, print_stages
 
 
 class ClientMenu(ConsoleMenu):
@@ -27,24 +26,23 @@ class ClientMenu(ConsoleMenu):
     def options(self):
         return [
             ("Ver paquetes disponibles", self._show_offers),
-            ("Ver detalle de una salida", self._show_offer),
             ("Reservar un paquete", self._book),
             ("Mis reservas", self._show_my_reservations),
-            ("Ver pasajeros y avance de una reserva", self._show_progress),
+            ("Ver pasajeros, avance e historial de una reserva", self._show_progress),
             ("Cancelar una reserva", self._cancel),
             ("Ver destinos", self._show_destinations),
         ]
 
     def _show_offers(self):
-        print_offers(self._print, self._catalog.available_departures())
-
-    def _show_offer(self):
-        print_offer_detail(self._print, self._catalog.get_offer(self._input("Número de salida: ")))
+        browse_offers(self._print, self._input, self._catalog,
+                      self._catalog.available_departures())
 
     def _book(self):
-        print_offers(self._print, self._catalog.available_departures())
+        if not print_offers(self._print, self._catalog.available_departures()):
+            return
         departure_id = self._input("\nNúmero de salida a reservar: ")
         offer = self._catalog.get_offer(departure_id)  # fails early if it does not exist
+        print_offer_detail(self._print, offer)  # what is being bought, before the passengers
         count = self._ask_passenger_count()
         passengers = []
         for number in range(1, count + 1):
@@ -76,12 +74,14 @@ class ClientMenu(ConsoleMenu):
         if not reservations:
             self._print("Todavía no tienes reservas.")
             return
-        self._print(f"{'N°':>4}  {'Paquete':<18} {'Inicio':<11} {'Término':<11} "
-                    f"{'Pas.':>4} {'Total':>11}  Estado")
-        for item in reservations:
-            self._print(f"{item.reservation_id:>4}  {item.package_name:<18} "
-                        f"{day(item.start_date):<11} {day(item.end_date):<11} "
-                        f"{item.passengers:>4} {money(item.total_cost):>11}  {item.status_name}")
+        today = self._catalog.today()
+        current = [item for item in reservations
+                   if item.status != CANCELLED and item.end_date >= today]
+        history = [item for item in reservations if item not in current]
+        self._print("Vigentes (próximas y en curso):")
+        print_reservations(self._print, current, "   No tienes viajes vigentes.")
+        self._print("\nHistorial (viajes terminados y reservas canceladas):")
+        print_reservations(self._print, history, "   Sin viajes anteriores.")
 
     def _show_progress(self):
         reservation, stages = self._reservations.trip_progress(
@@ -92,13 +92,7 @@ class ClientMenu(ConsoleMenu):
                     f"{reservation.status_name}")
         self._print(f"Precio contratado: {money(reservation.unit_price)} por persona, "
                     f"total {money(reservation.total_cost)}")
-        current = None
-        for stage in stages:
-            if stage.document_id != current:
-                current = stage.document_id
-                self._print(f"\n{stage.passenger_name} ({stage.document_id})")
-            self._print(f"   {stage.visit_order}. {stage.destination:<15} "
-                        f"{STAGE_MARKS.get(stage.status, stage.status)}")
+        print_stages(self._print, stages)
 
     def _cancel(self):
         reservation = self._reservations.get_own(self._session, self._input("Número de reserva: "))
