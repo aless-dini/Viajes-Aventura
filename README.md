@@ -28,6 +28,7 @@ Viajes-Aventura/
 │   ├── catalog_service.py
 │   ├── reservation_service.py
 │   ├── trip_service.py           # Reservas, avance e informe (administrador)
+│   ├── service_factory.py        # Arma los servicios de una sesión (consola y web)
 │   └── exceptions.py
 ├── domain/                       # Dominio: entidades que validan sus propios datos
 │   ├── destination.py
@@ -50,6 +51,7 @@ Viajes-Aventura/
 ├── tests/                        # Pruebas automáticas (ambos motores)
 ├── docs/                         # Requerimientos, modelos y validación
 ├── main.py                       # Programa: inicio de sesión y menú según el rol
+├── startup.py                    # Arranque común: reloj, base, tablas y administrador
 ├── init_db.py                    # Crea la base y carga los datos de ejemplo
 ├── validate_db.py                # Responde las diez preguntas
 ├── config.py                     # Lee la configuración desde .env
@@ -235,7 +237,7 @@ python -m unittest -v
 
   Sin esa variable, las pruebas de MySQL aparecen como `skipped`.
 
-Resultado esperado con ambos motores: `Ran 203 tests` y `OK`. Las pruebas comprueban:
+Resultado esperado con ambos motores: `Ran 216 tests` y `OK`. Las pruebas comprueban:
 
 - conexión, creación de las 8 tablas, claves foráneas, `CHECK`, `UNIQUE` y `rollback`;
 - consultas parametrizadas: `' OR '1'='1` no encuentra filas y un valor malicioso se guarda como texto;
@@ -259,6 +261,7 @@ Resultado esperado con ambos motores: `Ran 203 tests` y `OK`. Las pruebas compru
 - [Modelo físico v2](docs/modelo_fisico_v2.md)
 - [Validación de la BD: las diez preguntas y el mini desafío](docs/validacion_bd.md)
 - [Registro de pruebas y correcciones (Sprint 3)](docs/registro_pruebas.md)
+- [Plan del Sprint 4: interfaz web con Flask](docs/plan_web.md)
 - [Informe técnico (borrador)](docs/informe_tecnico.md)
 - [Uso de herramientas de IA](docs/uso_IA.md)
 - [Modelo físico v1](docs/modelo_fisico_v1.md) (histórico)
