@@ -1,21 +1,32 @@
 {% extends "base.html" %}
-{% from "_macros.html" import departure %}
+{% from "_macros.html" import departure, booking %}
 {% block title %}Inicio · Viajes Aventura{% endblock %}
 {% block content %}
 <section class="welcome">
   <h1 class="display">Hola, {{ user.full_name.split()[0] }}</h1>
   {% if user.is_admin %}
     <p class="lead">Estas son todas las salidas programadas desde hoy, también las que ya no tienen cupos.</p>
+  {% elif current %}
+    <p class="lead">Tienes {{ current|length }} {% if current|length == 1 %}viaje vigente{% else %}viajes vigentes{% endif %}. Abajo están las salidas que todavía tienen cupos.</p>
   {% else %}
-    <p class="lead">Estas son las salidas que todavía tienen cupos.</p>
+    <p class="lead">Elige una salida, indica quiénes viajan y confirma. Después sigues cada etapa desde Mis reservas.</p>
   {% endif %}
 </section>
 
-<section aria-labelledby="trips-title">
+{% if current %}
+<section class="block" aria-labelledby="current-title">
+  <h2 id="current-title">Tus viajes vigentes</h2>
+  <ul class="bookings">
+    {% for item in current %}{{ booking(item) }}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="block" aria-labelledby="trips-title">
   <h2 id="trips-title">{% if user.is_admin %}Salidas programadas{% else %}Salidas disponibles{% endif %}</h2>
   {% if offers %}
-    <div class="trips trips-wide">
-      {% for offer in offers %}{{ departure(offer) }}{% endfor %}
+    <div class="trips">
+      {% for offer in offers %}{{ departure(offer, linked=not user.is_admin, bookable=not user.is_admin) }}{% endfor %}
     </div>
   {% else %}
     <p class="empty">No hay salidas programadas desde hoy.</p>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import booking %}
+{% block title %}Mis reservas · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display display-small">Mis reservas</h1>
+  <p class="lead">Abre una reserva para ver a sus pasajeros, el avance de cada etapa o cancelarla.</p>
+</section>
+
+{% if not groups.current and not groups.history %}
+  <p class="empty">Todavía no tienes reservas.</p>
+  <p class="block"><a class="button" href="{{ url_for('client.catalog') }}">Ver paquetes</a></p>
+{% else %}
+  <section class="block" aria-labelledby="current-title">
+    <h2 id="current-title">Vigentes</h2>
+    {% if groups.current %}
+      <ul class="bookings">{% for item in groups.current %}{{ booking(item) }}{% endfor %}</ul>
+    {% else %}
+      <p class="empty">No tienes viajes próximos ni en curso.</p>
+    {% endif %}
+  </section>
+  <section class="block" aria-labelledby="history-title">
+    <h2 id="history-title">Historial</h2>
+    {% if groups.history %}
+      <ul class="bookings">{% for item in groups.history %}{{ booking(item) }}{% endfor %}</ul>
+    {% else %}
+      <p class="empty">Aquí aparecerán tus viajes terminados y las reservas canceladas.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Destinos · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display display-small">Destinos</h1>
+  <p class="lead">Los lugares que recorren nuestros paquetes.</p>
+</section>
+{% if destinations %}
+  <ul class="places">
+    {% for place in destinations %}
+      <li class="place">
+        <h2 class="trip-name">{{ place.name }}</h2>
+        <p class="route-country">{{ place.country }}</p>
+        {% if place.description %}<p class="place-text">{{ place.description }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">Todavía no hay destinos publicados.</p>
+{% endif %}
+{% endblock %}

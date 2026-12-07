@@ -305,6 +305,121 @@ h2 {
 
 .trip-facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.block { margin-bottom: clamp(3rem, 6vw, 4.5rem); }
+
+.back { margin-bottom: 1.25rem; }
+
+.back a { color: var(--muted); }
+
+.trip-link { color: var(--ink); text-decoration: none; }
+
+.trip-link:hover { text-decoration: underline; color: var(--ink); }
+
+.trip-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; }
+
+.detail-route { margin-block: 2.5rem 2rem; max-width: 40rem; }
+
+.summary-facts { margin-top: 2rem; }
+
+.button-danger { background: var(--error-ink); }
+
+.button-danger:hover { background: #5e1c17; }
+
+.button-wide { width: 100%; margin-top: 0.75rem; }
+
+.bookings { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+
+.booking {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.9fr) auto;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+}
+
+.booking-link { display: grid; color: var(--ink); text-decoration: none; }
+
+.booking-link:hover .booking-name { text-decoration: underline; }
+
+.booking-name { font-weight: 600; font-size: 1.125rem; letter-spacing: -0.01em; }
+
+.booking-number, .booking-people { color: var(--muted); font-size: 0.9375rem; }
+
+.booking-dates, .booking-total { font-variant-numeric: tabular-nums; }
+
+.booking-total { font-weight: 600; }
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.status-cancelled { color: var(--error-ink); }
+
+.status-cancelled::before { background: var(--error-ink); }
+
+.route-when { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.route-progress .route-stop::before { animation: none; }
+
+.route-progress .route-dot { animation: none; }
+
+.route-progress .is-pending::before, .route-progress .is-in_progress::before { background: var(--line); }
+
+.route-progress .is-pending .route-dot { background: var(--line); }
+
+.route-progress .is-in_progress .route-dot { outline: 3px solid var(--accent); outline-offset: -1px; background: var(--ground); }
+
+.travellers { display: grid; gap: 2.5rem; }
+
+.traveller { display: grid; gap: 1.25rem; max-width: 52rem; }
+
+.people-doc { font-weight: 400; color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+
+.passenger { border: 0; padding: 0; margin: 0 0 0.5rem; }
+
+.passenger-title { font-weight: 600; padding: 0; margin-bottom: 0.75rem; }
+
+.count-form { display: flex; align-items: end; gap: 0.75rem; margin-bottom: 1.5rem; }
+
+.count-form .field-label { align-self: center; }
+
+.count-form .field-input { width: 5.5rem; }
+
+.people { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.6rem; }
+
+.people-name { font-weight: 550; }
+
+.total { border-top: 2px solid var(--line); padding-top: 1rem; margin-bottom: 1.5rem; }
+
+.total div { display: flex; justify-content: space-between; align-items: baseline; }
+
+.total dt { color: var(--muted); }
+
+.total dd { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+.places { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 2.5rem 3rem; }
+
+.place { display: grid; gap: 0.2rem; align-content: start; }
+
+.place-text { margin-top: 0.5rem; }
+
+
+
 .empty { color: var(--muted); max-width: 36rem; }
 
 .welcome { margin-bottom: var(--gap); }
@@ -318,6 +433,16 @@ h2 {
 .foot-name { font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 600; letter-spacing: -0.03em; }
 
 .foot-text { margin-top: 0.5rem; color: var(--muted); }
+
+.panel .button-quiet { background: var(--ground); }
+
+.panel .button-quiet:hover { background: #d8d4ce; }
+
+.entry-form .count-form .button { width: auto; margin-top: 0; }
+
+.route-stop { align-content: start; }
+
+.welcome .trip-actions { margin-top: 1.75rem; }
 
 @keyframes route-draw {
   from { transform: scaleX(0); }
@@ -339,6 +464,12 @@ h2 {
   .summary { display: none; }
   .trip-facts { grid-template-columns: repeat(2, auto); }
   .bar-user { width: 100%; justify-content: space-between; }
+  .booking { grid-template-columns: minmax(0, 1fr) auto; }
+  .booking-link, .booking-dates { grid-column: 1 / -1; }
+  .route-progress { grid-auto-flow: row; grid-auto-columns: auto; }
+  .route-progress .route-stop { padding: 0 0 1.25rem 2rem; }
+  .route-progress .route-stop::before { top: 0.5rem; bottom: -0.5rem; left: 0.5rem; right: auto; width: 4px; height: auto; }
+  .route-progress .route-stop:last-child::before { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -350,3 +481,4 @@ h2 {
 @media (prefers-contrast: more) {
   :root { --muted: #3b3a38; --line: #5d5b58; }
 }
+

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress %}
+{% block title %}Reserva N°&nbsp;{{ reservation.reservation_id }} · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <p class="back"><a href="{{ url_for('client.reservations') }}">Mis reservas</a></p>
+  <h1 class="display display-small">{{ reservation.package_name }}</h1>
+  <p class="lead">Reserva N°&nbsp;{{ reservation.reservation_id }}, del {{ reservation.start_date|fecha }} al {{ reservation.end_date|fecha }}.</p>
+  <dl class="trip-facts summary-facts">
+    <div><dt>Estado</dt><dd><span class="status status-{{ reservation.status }}">{{ reservation.status_name }}</span></dd></div>
+    {% if trip %}<div><dt>Viaje</dt><dd>{{ trip|capitalize }}</dd></div>{% endif %}
+    <div><dt>Por persona</dt><dd>{{ reservation.unit_price|clp }}</dd></div>
+    <div><dt>Total</dt><dd>{{ reservation.total_cost|clp }}</dd></div>
+  </dl>
+  {% if can_cancel %}
+    <p class="trip-actions"><a class="button button-quiet" href="{{ url_for('client.cancel', reservation_id=reservation.reservation_id) }}">Cancelar reserva</a></p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="people-title">
+  <h2 id="people-title">Pasajeros y avance</h2>
+  <div class="travellers">
+    {% for person in people %}
+      <article class="traveller">
+        <h3 class="trip-name">{{ person.name }} <span class="people-doc">{{ person.document }}</span></h3>
+        {{ progress(person.stages) }}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

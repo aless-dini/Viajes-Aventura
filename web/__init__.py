@@ -55,7 +55,9 @@ def create_app(application, secret_key=None, testing=False):
     csrf.init_app(app)
 
     from web.auth import bp as auth_bp
+    from web.client import bp as client_bp
     app.register_blueprint(auth_bp)
+    app.register_blueprint(client_bp)
 
     app.add_template_filter(format_clp, "clp")
     app.add_template_filter(format_date, "fecha")

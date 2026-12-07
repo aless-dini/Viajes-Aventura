@@ -169,6 +169,114 @@ class WebChecks:
         self.assertEqual(response.status_code, 404)
         self.assertIn("No encontramos esa página", response.get_data(as_text=True))
 
+    def book(self, step_path, passengers, extra=None):
+        data = {"csrf_token": self.token("/salidas/3/reservar"), "pasajeros": len(passengers)}
+        for number, (name, document) in enumerate(passengers, start=1):
+            data[f"nombre_{number}"] = name
+            data[f"documento_{number}"] = document
+        data.update(extra or {})
+        return self.client.post(step_path, data=data)
+
+    def free_slots(self, departure_id=3):
+        return next(
+            offer.available_slots for offer in self._catalog().upcoming_departures()
+            if offer.departure_id == departure_id)
+
+    def _catalog(self):
+        from business.catalog_service import CatalogService
+        from persistence.package_repository import PackageRepository
+        return CatalogService(PackageRepository(self.db), today=lambda: NOW.date())
+
+    def test_client_sees_menu_and_book_buttons(self):
+        self.login()
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Mis reservas", page)
+        self.assertIn("/salidas/3/reservar", page)
+        self.assertIn("Tus viajes vigentes", page)
+
+    def test_booking_reviews_first_and_saves_only_on_confirm(self):
+        self.login()
+        before = self.free_slots()
+        people = [("Ana Rojas", "11.111.111-1"), ("Luis Rojas", "22222222-2")]
+        review = self.book("/salidas/3/reservar", people)
+        self.assertEqual(review.status_code, 200)
+        page = review.get_data(as_text=True)
+        self.assertIn("$900.000", page)
+        self.assertIn("11111111-1", page)
+        self.assertEqual(self.free_slots(), before)
+        done = self.book("/salidas/3/confirmar", people, {"total": "1"})
+        self.assertEqual(done.status_code, 302)
+        self.assertIn("/mis-reservas/", done.headers["Location"])
+        self.assertEqual(self.free_slots(), before - 2)
+        detail = self.client.get(done.headers["Location"]).get_data(as_text=True)
+        self.assertIn("confirmada", detail)
+        self.assertIn("$900.000", detail)
+        self.assertIn("Luis Rojas", detail)
+
+    def test_booking_errors_are_shown_and_nothing_is_saved(self):
+        self.login()
+        before = self.free_slots()
+        response = self.book("/salidas/3/confirmar", [("Ana Rojas", "x")])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("El documento debe tener entre 5 y 20 caracteres", response.get_data(as_text=True))
+        self.assertEqual(self.free_slots(), before)
+
+    def test_correcting_keeps_the_typed_data(self):
+        self.login()
+        page = self.book("/salidas/3/reservar", [("Ana Rojas", "11111111-1")],
+                         {"paso": "corregir"}).get_data(as_text=True)
+        self.assertIn('value="Ana Rojas"', page)
+
+    def test_started_departure_cannot_be_booked(self):
+        self.login()
+        page = self.client.get("/salidas/2/reservar").get_data(as_text=True)
+        self.assertIn("ya comenzó", page)
+        self.assertNotIn("Revisar la reserva", page)
+
+    def test_client_cannot_open_another_clients_reservation(self):
+        self.login()
+        self.assertEqual(self.client.get("/mis-reservas/6").status_code, 404)
+        self.assertEqual(self.client.get("/mis-reservas/6/cancelar").status_code, 404)
+
+    def test_my_reservations_and_progress(self):
+        self.login()
+        page = self.client.get("/mis-reservas").get_data(as_text=True)
+        self.assertIn("Vigentes", page)
+        self.assertIn("Historial", page)
+        detail = self.client.get("/mis-reservas/1").get_data(as_text=True)
+        self.assertIn("Luis Rojas", detail)
+        self.assertIn("Viajando", detail)
+        self.assertNotIn("Cancelar reserva", detail)
+
+    def test_cancel_asks_first_and_frees_the_slots(self):
+        self.login("carla@correo.test")
+        before = self.free_slots()
+        confirm = self.client.get("/mis-reservas/6/cancelar").get_data(as_text=True)
+        self.assertIn("¿Cancelar la reserva N°&nbsp;6?", confirm)
+        self.assertEqual(self.free_slots(), before)
+        response = self.client.post("/mis-reservas/6/cancelar",
+                                    data={"csrf_token": self.token("/mis-reservas/6/cancelar")})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.free_slots(), before + 1)
+        self.assertIn("Cancelada", self.client.get("/mis-reservas/6").get_data(as_text=True))
+
+    def test_cancel_needs_post_with_token(self):
+        self.login("carla@correo.test")
+        self.assertEqual(self.client.post("/mis-reservas/6/cancelar").status_code, 400)
+        self.assertIn("Confirmada", self.client.get("/mis-reservas/6").get_data(as_text=True))
+
+    def test_admin_cannot_book(self):
+        self.login("admin@viajesaventura.test")
+        self.assertEqual(self.client.get("/salidas/3/reservar").status_code, 403)
+        self.assertEqual(self.client.get("/mis-reservas").status_code, 403)
+
+    def test_destinations_and_departure_detail(self):
+        self.login()
+        self.assertIn("Mendoza", self.client.get("/destinos").get_data(as_text=True))
+        page = self.client.get("/salidas/3").get_data(as_text=True)
+        self.assertIn("¿Cuántas personas viajan?", page)
+        self.assertEqual(self.client.get("/salidas/999").status_code, 404)
+
     def _session(self):
         with self.client.session_transaction() as session:
             return {key: value for key, value in session.items()

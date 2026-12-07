@@ -14,9 +14,17 @@
       <a class="wordmark" href="{{ url_for('auth.home') }}">Viajes Aventura</a>
       {% if user %}
         <nav class="bar-nav" aria-label="Principal">
-          <a href="{{ url_for('auth.home') }}"
-             {% if request.endpoint == 'auth.home' %}aria-current="page"{% endif %}>Inicio</a>
-          {% block nav_links %}{% endblock %}
+          {% if user.is_admin %}
+            {% set links = [('auth.home', 'Inicio', ('auth.home',))] %}
+          {% else %}
+            {% set links = [('auth.home', 'Inicio', ('auth.home',)),
+                            ('client.catalog', 'Paquetes', ('client.catalog', 'client.departure', 'client.book', 'client.confirm')),
+                            ('client.reservations', 'Mis reservas', ('client.reservations', 'client.reservation', 'client.cancel')),
+                            ('client.destinations', 'Destinos', ('client.destinations',))] %}
+          {% endif %}
+          {% for endpoint, label, active in links %}
+            <a href="{{ url_for(endpoint) }}"{% if request.endpoint in active %} aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
         </nav>
         <div class="bar-user">
           <span class="bar-name">{{ user.full_name }}{% if user.role_name|lower not in user.full_name|lower %} <span class="bar-role">{{ user.role_name }}</span>{% endif %}</span>
