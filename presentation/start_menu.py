@@ -2,14 +2,7 @@
 
 from datetime import datetime
 
-from business.catalog_service import CatalogService
-from business.destination_service import DestinationService
-from business.package_service import PackageService
-from business.reservation_service import ReservationService
-from business.trip_service import TripService
-from persistence.destination_repository import DestinationRepository
-from persistence.package_repository import PackageAdminRepository, PackageRepository
-from persistence.reservation_repository import ReservationRepository
+from business.service_factory import build_services
 from presentation.admin_menu import AdminMenu
 from presentation.client_menu import ClientMenu
 from presentation.console import ConsoleMenu
@@ -51,16 +44,10 @@ class StartMenu(ConsoleMenu):
 
     def menu_for(self, session):
         """Build the menu of the role, with services that know who is logged in."""
-        today = lambda: self._clock().date()  # noqa: E731
-        catalog = CatalogService(PackageRepository(self._db), today=today)
-        destination_repository = DestinationRepository(self._db)
-        destinations = DestinationService(destination_repository, session)
-        reservation_repository = ReservationRepository(self._db)
+        services = build_services(self._db, session, self._clock)
         settings = self._submenu_settings()
         if session.is_admin:
-            packages = PackageService(PackageAdminRepository(self._db), destination_repository,
-                                      session, today)
-            trips = TripService(reservation_repository, session, self._clock)
-            return AdminMenu(session, catalog, destinations, packages, trips, **settings)
-        reservations = ReservationService(reservation_repository, catalog)
-        return ClientMenu(session, catalog, reservations, destinations, **settings)
+            return AdminMenu(session, services.catalog, services.destinations,
+                             services.packages, services.trips, **settings)
+        return ClientMenu(session, services.catalog, services.reservations,
+                          services.destinations, **settings)

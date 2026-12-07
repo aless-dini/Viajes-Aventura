@@ -1,9 +1,13 @@
 """Booking and following a trip (RF11, RF12, RF14 and Hito 3)."""
 
+from collections import namedtuple
+
 from business.catalog_service import valid_id
 from business.exceptions import BusinessRuleError, NoSlotsError, NotFoundError
 from business.permissions import require_client
 from domain.reservation import CANCELLED, Passenger, Reservation
+
+ReservationGroups = namedtuple("ReservationGroups", "current history")
 
 
 class ReservationService:
@@ -47,6 +51,20 @@ class ReservationService:
     def my_reservations(self, session):
         require_client(session)
         return self._repository.list_by_user(session.user_id)
+
+    def my_reservations_grouped(self, session):
+        """The client's reservations split in two (RF12).
+
+        current: confirmed and not finished yet (upcoming or travelling today).
+        history: finished trips and cancelled reservations.
+        """
+        reservations = self.my_reservations(session)
+        today = self._catalog.today()
+        current = [item for item in reservations
+                   if item.status != CANCELLED and item.end_date >= today]
+        history = [item for item in reservations
+                   if item.status == CANCELLED or item.end_date < today]
+        return ReservationGroups(current, history)
 
     def get_own(self, session, reservation_id):
         require_client(session)

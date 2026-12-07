@@ -1,7 +1,7 @@
 """Client menu: browse packages, book, follow the trip and cancel."""
 
 from domain.exceptions import ValidationError
-from domain.reservation import CANCELLED, Reservation
+from domain.reservation import Reservation
 from presentation.catalog_view import browse_offers, print_offer_detail, print_offers
 from presentation.console import ConsoleMenu, day, money
 from presentation.destination_menu import print_destinations
@@ -70,18 +70,14 @@ class ClientMenu(ConsoleMenu):
         return int(text)
 
     def _show_my_reservations(self):
-        reservations = self._reservations.my_reservations(self._session)
-        if not reservations:
+        groups = self._reservations.my_reservations_grouped(self._session)
+        if not groups.current and not groups.history:
             self._print("Todavía no tienes reservas.")
             return
-        today = self._catalog.today()
-        current = [item for item in reservations
-                   if item.status != CANCELLED and item.end_date >= today]
-        history = [item for item in reservations if item not in current]
         self._print("Vigentes (próximas y en curso):")
-        print_reservations(self._print, current, "   No tienes viajes vigentes.")
+        print_reservations(self._print, groups.current, "   No tienes viajes vigentes.")
         self._print("\nHistorial (viajes terminados y reservas canceladas):")
-        print_reservations(self._print, history, "   Sin viajes anteriores.")
+        print_reservations(self._print, groups.history, "   Sin viajes anteriores.")
 
     def _show_progress(self):
         reservation, stages = self._reservations.trip_progress(

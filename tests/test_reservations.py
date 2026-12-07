@@ -39,6 +39,19 @@ class ReservationChecks:
             )
         return cursor.lastrowid
 
+    # --- current reservations and history (RF12) ----------------------------
+    def test_reservations_are_split_into_current_and_history(self):
+        ana = self.service.my_reservations_grouped(ANA)
+        self.assertEqual([item.reservation_id for item in ana.current], [1])  # trip under way
+        self.assertEqual([item.reservation_id for item in ana.history], [4])  # finished
+        pedro = self.service.my_reservations_grouped(PEDRO)
+        self.assertEqual(pedro.current, [])
+        self.assertEqual(sorted(item.reservation_id for item in pedro.history), [3, 5])
+
+    def test_admin_has_no_own_reservations_to_group(self):
+        with self.assertRaises(PermissionDeniedError):
+            self.service.my_reservations_grouped(ADMIN)
+
     # --- catalog ------------------------------------------------------------
     def test_catalog_shows_only_future_departures_with_slots(self):
         offers = self.catalog.available_departures()
