@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route, facts %}
+{% block title %}Salidas de {{ package.name }} · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <p class="back"><a href="{{ url_for('admin.packages') }}">Todos los paquetes</a></p>
+    <h1 class="display display-small">Salidas de {{ package.name }}</h1>
+    <p class="lead">{{ package.price|clp }} por persona.</p>
+    <div class="detail-route">{{ route(package.itinerary) }}</div>
+    <h2>Próximas salidas</h2>
+    {% if upcoming %}
+      <div class="stack">
+        {% for offer in upcoming %}{{ facts(offer) }}{% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Este paquete no tiene salidas programadas desde hoy.</p>
+    {% endif %}
+  </section>
+  <section class="entry-form panel" aria-labelledby="form-title">
+    <h2 id="form-title">Programar una salida</h2>
+    {% if not package.active %}
+      <p class="form-error" role="alert">El paquete está retirado. Reactívalo para programar salidas.</p>
+    {% else %}
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" novalidate>
+        {{ form.csrf_token }}
+        <div class="field">
+          <label class="field-label" for="start">Sale</label>
+          <input class="field-input" type="date" id="start" name="start" value="{{ values.start }}" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="end">Vuelve</label>
+          <input class="field-input" type="date" id="end" name="end" value="{{ values.end }}" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="slots">Cupos</label>
+          <input class="field-input" type="number" id="slots" name="slots" min="1" max="60" value="{{ values.slots }}" aria-describedby="slots-hint" required>
+          <p class="field-hint" id="slots-hint">Entre 1 y 60 personas.</p>
+        </div>
+        <button class="button" type="submit">Programar salida</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

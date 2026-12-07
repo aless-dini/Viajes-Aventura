@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Paquetes · Administración · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome welcome-row">
+  <div>
+    <h1 class="display display-small">Paquetes</h1>
+    <p class="lead">Cada paquete tiene un itinerario y un precio por persona. Se vende a través de sus salidas.</p>
+  </div>
+  <p><a class="button" href="{{ url_for('admin.package_new') }}">Nuevo paquete</a></p>
+</section>
+{% if packages %}
+  <ul class="rows">
+    {% for item in packages %}
+      <li class="row{% if not item.active %} is-retired{% endif %}">
+        <div class="row-main">
+          <span class="row-title">{{ item.name }}</span>
+          <span class="row-sub">{% for stop in item.itinerary %}{{ stop.destination }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+        </div>
+        <span class="row-fact"><span class="row-fact-label">Por persona</span> {{ item.price|clp }}</span>
+        <span class="row-fact"><span class="row-fact-label">Salidas</span> {{ item.departures }}</span>
+        <span class="status {{ 'status-confirmed' if item.active else 'status-cancelled' }}">{{ 'Activo' if item.active else 'Retirado' }}</span>
+        <div class="row-actions">
+          <a class="button button-quiet" href="{{ url_for('admin.package_edit', package_id=item.package_id) }}">Editar</a>
+          {% if item.active %}<a class="button button-quiet" href="{{ url_for('admin.departures_for', package_id=item.package_id) }}">Salidas</a>{% endif %}
+          <form method="post" action="{{ url_for('admin.package_retire' if item.active else 'admin.package_reactivate', package_id=item.package_id) }}">
+            {{ form.csrf_token }}
+            <button class="button button-quiet" type="submit">{{ 'Retirar' if item.active else 'Reactivar' }}</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">Todavía no hay paquetes.</p>
+{% endif %}
+{% endblock %}

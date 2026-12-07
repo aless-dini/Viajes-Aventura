@@ -10,6 +10,7 @@ from domain.exceptions import ViajesAventuraError
 from domain.user import Session
 from persistence.database import DatabaseError
 from persistence.user_repository import UserRepository
+from web.photos import credits, destination_photo, trip_photo
 
 MISSING_SECRET = (
     "Falta FLASK_SECRET_KEY en el archivo .env. Genera una con: "
@@ -55,12 +56,17 @@ def create_app(application, secret_key=None, testing=False):
     csrf.init_app(app)
 
     from web.auth import bp as auth_bp
+    from web.admin import bp as admin_bp
     from web.client import bp as client_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(client_bp)
+    app.register_blueprint(admin_bp)
 
     app.add_template_filter(format_clp, "clp")
     app.add_template_filter(format_date, "fecha")
+    app.add_template_global(destination_photo, "foto")
+    app.add_template_global(trip_photo, "foto_viaje")
+    app.add_template_global(credits, "creditos_fotos")
     _register_request_hooks(app)
     _register_error_handlers(app)
     return app

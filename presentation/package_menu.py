@@ -28,6 +28,7 @@ class PackageMenu(ConsoleMenu):
             ("Programar salida de un paquete", self._schedule),
             ("Retirar paquete (deja de venderse)", self._retire),
             ("Reactivar paquete", self._reactivate),
+            ("Editar paquete", self._edit),
         ]
 
     def _create(self):
@@ -35,7 +36,6 @@ class PackageMenu(ConsoleMenu):
         print_destinations(self._print, self._destinations.list_destinations())
         name = self._input("\nNombre del paquete: ")
         description = self._input("Descripción (opcional): ")
-        self._print("El precio por persona no se puede cambiar después.")
         price = self._input("Precio por persona (pesos, sin puntos): ")
         route = self._input("Ids de los destinos en orden de visita, separados por coma: ")
         ids = [part for part in route.replace(" ", "").split(",") if part]
@@ -46,6 +46,28 @@ class PackageMenu(ConsoleMenu):
 
     def _list(self):
         print_packages(self._print, self._packages.list_packages())
+
+    def _edit(self):
+        print_packages(self._print, self._packages.list_packages())
+        package_id = self._input("\nId del paquete a editar: ")
+        current = self._packages.package_details(package_id)
+        summary = self._packages.get_package(current.id)
+        self._print("Deja en blanco lo que no quieras cambiar.")
+        name = self._input(f"Nombre [{current.name}]: ").strip() or current.name
+        description = (self._input(f"Descripción [{current.description or '-'}]: ").strip()
+                       or current.description)
+        price = (self._input(f"Precio por persona [{money(current.price)}]: ").strip()
+                 or current.price)
+        ids = list(current.destination_ids)
+        if self._packages.itinerary_locked(current.id):
+            self._print(f"Itinerario: {summary.route} (no se puede cambiar: ya tiene reservas).")
+        else:
+            print_destinations(self._print, self._destinations.list_destinations())
+            route = self._input(f"Ids de los destinos en orden [{summary.route}]: ")
+            ids = [part for part in route.replace(" ", "").split(",") if part] or ids
+        package = self._packages.update_package(current.id, name, description, price, ids)
+        self._print(f"Paquete {package.name} actualizado. Las reservas existentes "
+                    "conservan el precio con que se hicieron.")
 
     def _schedule(self):
         print_packages(self._print, [item for item in self._packages.list_packages()

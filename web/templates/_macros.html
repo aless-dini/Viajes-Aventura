@@ -22,20 +22,40 @@
 </dl>
 {%- endmacro %}
 
+{% macro photo(item, sizes='(max-width: 52rem) 100vw, 40vw', eager=False) -%}
+<img class="photo" src="{{ url_for('static', filename=item.large) }}" srcset="{{ url_for('static', filename=item.small) }} 500w, {{ url_for('static', filename=item.large) }} 960w" sizes="{{ sizes }}" alt="{{ item.alt }}"{% if not eager %} loading="lazy"{% endif %} decoding="async">
+{%- endmacro %}
+
 {% macro departure(offer, linked=False, bookable=False) -%}
-<article class="trip">
-  <h3 class="trip-name">
-    {%- if linked %}<a class="trip-link" href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">{{ offer.package_name }}</a>
-    {%- else %}{{ offer.package_name }}{% endif -%}
-  </h3>
-  {{ route(offer.itinerary) }}
-  {{ facts(offer) }}
-  {% if bookable and offer.available_slots > 0 %}
-    <p class="trip-actions">
-      <a class="button" href="{{ url_for('client.book', departure_id=offer.departure_id) }}">Reservar</a>
-      <a class="button button-quiet" href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">Ver detalle</a>
+{% set picture = foto_viaje(offer.itinerary) %}
+<article class="ticket">
+  <div class="ticket-main">
+    <div class="ticket-photo{% if not picture %} ticket-photo-empty{% endif %}">
+      {% if picture %}{{ photo(picture) }}{% endif %}
+      <span class="ticket-days">{{ (offer.end_date - offer.start_date).days + 1 }} días</span>
+    </div>
+    <div class="ticket-body">
+      <h3 class="trip-name">
+        {%- if linked %}<a class="trip-link" href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">{{ offer.package_name }}</a>
+        {%- else %}{{ offer.package_name }}{% endif -%}
+      </h3>
+      {{ route(offer.itinerary) }}
+      <dl class="ticket-dates">
+        <div><dt>Sale</dt><dd>{{ offer.start_date|fecha }}</dd></div>
+        <div><dt>Vuelve</dt><dd>{{ offer.end_date|fecha }}</dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="ticket-stub">
+    <p class="ticket-price">{{ offer.price|clp }}<span>por persona</span></p>
+    <p class="ticket-slots{% if offer.available_slots == 0 %} is-full{% elif offer.available_slots <= 3 %} is-few{% endif %}">
+      {%- if offer.available_slots > 0 %}{{ offer.available_slots }} de {{ offer.total_slots }} cupos libres{% else %}Sin cupos{% endif -%}
     </p>
-  {% endif %}
+    {% if bookable and offer.available_slots > 0 %}
+      <a class="button button-sun" href="{{ url_for('client.book', departure_id=offer.departure_id) }}">Reservar</a>
+      <a class="ticket-more" href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">Ver detalle</a>
+    {% endif %}
+  </div>
 </article>
 {%- endmacro %}
 

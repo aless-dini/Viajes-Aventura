@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import departure %}
+{% block title %}Salidas · Administración · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display display-small">Salidas</h1>
+  <p class="lead">Todas las salidas programadas desde hoy, también las que ya no tienen cupos. Para programar una nueva, entra a Paquetes.</p>
+</section>
+{% if offers %}
+  <div class="tickets">{% for offer in offers %}{{ departure(offer) }}{% endfor %}</div>
+{% else %}
+  <p class="empty">No hay salidas programadas desde hoy.</p>
+{% endif %}
+{% endblock %}

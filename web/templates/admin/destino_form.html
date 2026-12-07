@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar destino' if place else 'Nuevo destino' }} · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <p class="back"><a href="{{ url_for('admin.destinations') }}">Todos los destinos</a></p>
+    <h1 class="display display-small">{{ 'Editar ' ~ place.name if place else 'Nuevo destino' }}</h1>
+    <p class="lead">{% if place %}Los cambios se ven de inmediato en los paquetes que lo usan.{% else %}Después podrás usarlo en el itinerario de cualquier paquete.{% endif %}</p>
+  </section>
+  <section class="entry-form panel" aria-labelledby="form-title">
+    <h2 id="form-title">Datos del destino</h2>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" novalidate>
+      {{ form.csrf_token }}
+      <div class="field">
+        <label class="field-label" for="name">Nombre</label>
+        <input class="field-input" id="name" name="name" value="{{ values.name }}" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="country">País</label>
+        <input class="field-input" id="country" name="country" value="{{ values.country }}" maxlength="60" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="description">Descripción</label>
+        <textarea class="field-input" id="description" name="description" rows="3" maxlength="500" aria-describedby="description-hint">{{ values.description }}</textarea>
+        <p class="field-hint" id="description-hint">Opcional, hasta 500 caracteres.</p>
+      </div>
+      <button class="button" type="submit">{{ 'Guardar cambios' if place else 'Crear destino' }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

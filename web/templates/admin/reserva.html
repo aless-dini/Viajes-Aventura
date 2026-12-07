@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress %}
+{% block title %}Reserva N° {{ reservation.reservation_id }} · Administración · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <p class="back"><a href="{{ url_for('admin.reservations', salida=reservation.departure_id) }}">Reservas de esta salida</a></p>
+    <h1 class="display display-small">{{ reservation.package_name }}</h1>
+    <p class="lead">Reserva N°&nbsp;{{ reservation.reservation_id }} de {{ client }}, del {{ reservation.start_date|fecha }} al {{ reservation.end_date|fecha }}.</p>
+    <dl class="trip-facts summary-facts">
+      <div><dt>Estado</dt><dd><span class="status status-{{ reservation.status }}">{{ reservation.status_name }}</span></dd></div>
+      {% if trip %}<div><dt>Viaje</dt><dd>{{ trip|capitalize }}</dd></div>{% endif %}
+      <div><dt>Por persona</dt><dd>{{ reservation.unit_price|clp }}</dd></div>
+      <div><dt>Total</dt><dd>{{ reservation.total_cost|clp }}</dd></div>
+    </dl>
+    <h2 class="section-title">Pasajeros y avance</h2>
+    <div class="travellers">
+      {% for person in people %}
+        <article class="traveller">
+          <h3 class="trip-name">{{ loop.index }}. {{ person.name }} <span class="people-doc">{{ person.document }}</span></h3>
+          {{ progress(person.stages) }}
+          {% for stage in person.stages if stage.started_by %}
+            {% if loop.first %}<ul class="log">{% endif %}
+            <li>Etapa {{ stage.visit_order }}, {{ stage.destination }}: comenzó {{ stage.started_at.strftime('%d-%m-%Y %H:%M') }} ({{ stage.started_by }}){% if stage.completed_at %}, terminó {{ stage.completed_at.strftime('%d-%m-%Y %H:%M') }} ({{ stage.completed_by }}){% endif %}.</li>
+            {% if loop.last %}</ul>{% endif %}
+          {% endfor %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="entry-form panel" aria-labelledby="progress-title">
+    <h2 id="progress-title">Registrar avance</h2>
+    {% if reservation.status == 'cancelled' %}
+      <p class="form-error" role="alert">La reserva está cancelada; no tiene avance que registrar.</p>
+    {% else %}
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="{{ url_for('admin.record_progress', reservation_id=reservation.reservation_id) }}" novalidate>
+        {{ form.csrf_token }}
+        <div class="field">
+          <label class="field-label" for="pasajero">Pasajero</label>
+          <select class="field-input" id="pasajero" name="pasajero">
+            <option value="">Todos los pasajeros</option>
+            {% for person in people %}<option value="{{ loop.index }}"{% if values.pasajero == loop.index|string %} selected{% endif %}>{{ loop.index }}. {{ person.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="etapa">Etapa</label>
+          <select class="field-input" id="etapa" name="etapa">
+            {% for stage in stops %}<option value="{{ stage.visit_order }}"{% if values.etapa == stage.visit_order|string %} selected{% endif %}>{{ stage.visit_order }}. {{ stage.destination }}</option>{% endfor %}
+          </select>
+        </div>
+        <fieldset class="field choices-inline">
+          <legend class="field-label">Nuevo estado</legend>
+          <label><input type="radio" name="estado" value="en_curso"{% if values.estado != 'completada' %} checked{% endif %}> En curso</label>
+          <label><input type="radio" name="estado" value="completada"{% if values.estado == 'completada' %} checked{% endif %}> Completada</label>
+        </fieldset>
+        <p class="field-hint">Queda registrado con la fecha y hora actuales y tu nombre como responsable.</p>
+        <button class="button" type="submit">Registrar avance</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

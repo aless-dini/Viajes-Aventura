@@ -25,7 +25,7 @@
 <section class="block" aria-labelledby="trips-title">
   <h2 id="trips-title">{% if user.is_admin %}Salidas programadas{% else %}Salidas disponibles{% endif %}</h2>
   {% if offers %}
-    <div class="trips">
+    <div class="tickets">
       {% for offer in offers %}{{ departure(offer, linked=not user.is_admin, bookable=not user.is_admin) }}{% endfor %}
     </div>
   {% else %}

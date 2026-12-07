@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import booking %}
+{% block title %}Reservas · Administración · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display display-small">Reservas</h1>
+  <p class="lead">Abre una reserva para ver a sus pasajeros y registrar el avance de cada etapa del viaje.</p>
+</section>
+<form method="get" class="filters" aria-label="Filtrar reservas">
+  <div class="field">
+    <label class="field-label" for="salida">Salida</label>
+    <select class="field-input" id="salida" name="salida">
+      <option value="">Todas las salidas</option>
+      {% for item in departures %}
+        <option value="{{ item.departure_id }}"{% if chosen == item.departure_id|string %} selected{% endif %}>{{ item.package_name }}, {{ item.start_date|fecha }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="button button-quiet" type="submit">Filtrar</button>
+</form>
+{% if items %}
+  <p class="count">{{ items|length }} {% if items|length == 1 %}reserva{% else %}reservas{% endif %}</p>
+  <ul class="bookings">{% for item in items %}{{ booking(item, 'admin.reservation') }}{% endfor %}</ul>
+{% else %}
+  <p class="empty">No hay reservas para esa salida.</p>
+{% endif %}
+{% endblock %}

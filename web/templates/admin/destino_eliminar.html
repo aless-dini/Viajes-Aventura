@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Eliminar destino · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="problem">
+  <h1 class="display display-small">¿Eliminar {{ place.name }}?</h1>
+  <p class="lead">Si ningún paquete lo usa, se borra y no se puede deshacer. Si algún paquete lo usa, queda retirado: deja de ofrecerse para paquetes nuevos y puedes reactivarlo después.</p>
+  <form method="post" class="trip-actions">
+    {{ form.csrf_token }}
+    <button class="button button-danger" type="submit">Sí, eliminar</button>
+    <a class="button button-quiet" href="{{ url_for('admin.destinations') }}">No, volver</a>
+  </form>
+</section>
+{% endblock %}

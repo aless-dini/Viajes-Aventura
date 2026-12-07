@@ -1,43 +1,55 @@
 {% extends "base.html" %}
-{% from "_macros.html" import departure, field %}
+{% from "_macros.html" import departure, field, photo %}
 {% block title %}Iniciar sesión · Viajes Aventura{% endblock %}
+{% block band %}
+<section class="band" aria-labelledby="hero-title">
+  <div class="page band-inner">
+    <div class="band-intro">
+      <h1 class="display" id="hero-title">De los Andes al Río de la Plata</h1>
+      <p class="lead">Viajes Aventura arma paquetes que recorren varias ciudades en orden, con fechas y cupos reales. Inicia sesión para reservar o seguir tu viaje etapa por etapa.</p>
+      {% if offers %}
+        {% set cheapest = offers|map(attribute='price')|min %}
+        <p class="band-note">
+          {% if offers|length == 1 %}1 salida con cupos{% else %}{{ offers|length }} salidas con cupos{% endif %}, desde {{ cheapest|clp }} por persona.
+          <a href="#trips-title">Ver las salidas</a>
+        </p>
+      {% endif %}
+    </div>
+
+    <section class="band-form panel" aria-labelledby="login-title">
+      <h2 id="login-title">Iniciar sesión</h2>
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+        {{ form.csrf_token }}
+        {{ form.next }}
+        {{ field(form.email, autocomplete="email") }}
+        {{ field(form.password, autocomplete="current-password") }}
+        <button class="button" type="submit">Iniciar sesión</button>
+      </form>
+      <p class="aside">¿Primera vez? <a href="{{ url_for('auth.register') }}">Crea tu cuenta de cliente</a>.</p>
+    </section>
+  </div>
+
+  <ul class="page postcards" aria-label="Algunos destinos">
+    {% for name in ('Santiago', 'Mendoza', 'Buenos Aires') %}
+      {% set picture = foto(name) %}
+      <li class="postcard">
+        {{ photo(picture, '(max-width: 52rem) 100vw, 33vw', eager=True) }}
+        <span class="postcard-name">{{ name }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
 {% block content %}
-<div class="entry">
-  <section class="entry-intro">
-    <h1 class="display">Viajes Aventura</h1>
-    <p class="lead">Paquetes que recorren varios destinos, en fechas con cupos reales. Inicia sesión para reservar o seguir el avance de tu viaje.</p>
-    {% if offers %}
-      {% set cheapest = offers|map(attribute='price')|min %}
-      <p class="summary">
-        {% if offers|length == 1 %}Hay 1 salida con cupos{% else %}Hay {{ offers|length }} salidas con cupos{% endif %},
-        desde {{ cheapest|clp }} por persona.
-        <a href="#trips-title">Ver las salidas</a>
-      </p>
-    {% endif %}
-  </section>
-
-  <section class="entry-form panel" aria-labelledby="login-title">
-    <h2 id="login-title">Iniciar sesión</h2>
-    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="{{ url_for('auth.login') }}" novalidate>
-      {{ form.csrf_token }}
-      {{ form.next }}
-      {{ field(form.email, autocomplete="email") }}
-      {{ field(form.password, autocomplete="current-password") }}
-      <button class="button" type="submit">Iniciar sesión</button>
-    </form>
-    <p class="aside">¿Primera vez? <a href="{{ url_for('auth.register') }}">Crea tu cuenta de cliente</a>.</p>
-  </section>
-
-  <section class="entry-trips" aria-labelledby="trips-title">
-    <h2 id="trips-title">Próximas salidas</h2>
-    {% if offers %}
-      <div class="trips">
-        {% for offer in offers %}{{ departure(offer) }}{% endfor %}
-      </div>
-    {% else %}
-      <p class="empty">Por ahora no hay salidas con cupos. La agencia publica fechas nuevas cada mes.</p>
-    {% endif %}
-  </section>
-</div>
+<section aria-labelledby="trips-title">
+  <h2 id="trips-title">Próximas salidas</h2>
+  {% if offers %}
+    <div class="tickets">
+      {% for offer in offers %}{{ departure(offer) }}{% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">Por ahora no hay salidas con cupos. La agencia publica fechas nuevas cada mes.</p>
+  {% endif %}
+</section>
 {% endblock %}

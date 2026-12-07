@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar paquete' if package else 'Nuevo paquete' }} · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <p class="back"><a href="{{ url_for('admin.packages') }}">Todos los paquetes</a></p>
+    <h1 class="display display-small">{{ 'Editar ' ~ package.name if package else 'Nuevo paquete' }}</h1>
+    <p class="lead">{% if package %}Un precio nuevo vale para las reservas que vengan; las que ya existen conservan el suyo.{% else %}Elige al menos dos destinos y numéralos en el orden en que se visitan.{% endif %}</p>
+  </section>
+  <section class="entry-form panel" aria-labelledby="form-title">
+    <h2 id="form-title">Datos del paquete</h2>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" novalidate>
+      {{ form.csrf_token }}
+      <div class="field">
+        <label class="field-label" for="name">Nombre</label>
+        <input class="field-input" id="name" name="name" value="{{ values.name }}" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="description">Descripción</label>
+        <textarea class="field-input" id="description" name="description" rows="3" maxlength="500">{{ values.description }}</textarea>
+      </div>
+      <div class="field">
+        <label class="field-label" for="price">Precio por persona</label>
+        <input class="field-input" id="price" name="price" value="{{ values.price }}" inputmode="numeric" maxlength="12" aria-describedby="price-hint" required>
+        <p class="field-hint" id="price-hint">En pesos, por ejemplo 450000 o 450.000.</p>
+      </div>
+      <fieldset class="itinerary">
+        <legend class="field-label">Itinerario</legend>
+        {% if locked %}
+          <p class="field-hint">Este paquete ya tiene reservas, así que su itinerario no se puede cambiar.</p>
+          <ol class="itinerary-fixed">
+            {% for raw in values.route %}
+              {% for place in choices if place.id|string == raw %}<li>{{ place.name }} <span class="people-doc">{{ place.country }}</span></li>{% endfor %}
+            {% endfor %}
+          </ol>
+        {% else %}
+          <p class="field-hint" id="route-hint">Marca los destinos y escribe el número de orden de cada uno (1, 2, 3…).</p>
+          <ul class="itinerary-choices">
+            {% for place in choices %}
+              {% set raw = place.id|string %}
+              <li class="choice">
+                <input type="checkbox" id="destino-{{ raw }}" name="destino" value="{{ raw }}"{% if raw in order %} checked{% endif %}>
+                <label for="destino-{{ raw }}">{{ place.name }} <span class="people-doc">{{ place.country }}{% if not place.active %}, retirado{% endif %}</span></label>
+                <input class="field-input choice-order" type="number" min="1" max="10" name="orden_{{ raw }}" value="{{ order.get(raw, '') }}" placeholder="Orden" aria-label="Orden de {{ place.name }}">
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </fieldset>
+      <button class="button" type="submit">{{ 'Guardar cambios' if package else 'Crear paquete' }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

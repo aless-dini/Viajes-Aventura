@@ -8,7 +8,7 @@
 </section>
 <section aria-label="Salidas con cupos">
   {% if offers %}
-    <div class="trips">
+    <div class="tickets">
       {% for offer in offers %}{{ departure(offer, linked=True, bookable=not user.is_admin) }}{% endfor %}
     </div>
   {% else %}
