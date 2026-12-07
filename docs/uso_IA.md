@@ -1,6 +1,6 @@
 # Uso de herramientas de IA en el desarrollo
 
-Viajes Aventura · TI3021 Programación Orientada a Objeto Seguro · Sprints 2 y 3 (Unidad 4, semanas 2 y 3)
+Viajes Aventura · TI3021 Programación Orientada a Objeto Seguro · Sprints 2, 3 y 4 (Unidad 4, semanas 2 a 4)
 
 ## 1. Herramienta y forma de trabajo
 
@@ -48,7 +48,13 @@ Casos reales en que la propuesta de la IA no era correcta, no convenía o necesi
 
 ### Sugerencias de diseño revisadas con datos ficticios
 
-Están en [diseno_integrado.md → Revisión del diseño con IA](diseno_integrado.md#revisión-del-diseño-con-ia): tabla `departures` (aceptada), cupos calculados en vez de guardados (aceptada), no editar el itinerario de un paquete con salidas (aceptada como regla) y columna de estado del pasajero (descartada).
+| Sugerencia de la IA | Comprobación con datos ficticios | Decisión |
+|---|---|---|
+| "Si `packages` guarda fechas y cupos, no se puede ofrecer el mismo paquete en dos fechas." | Intentar *Ruta del Vino* en enero y en febrero con el modelo v1: había que duplicar el paquete. | **Aceptada:** tabla `departures`. Pregunta 3. |
+| "Guardar `available_slots` puede quedar desincronizado al cancelar." | Cancelar la reserva 5 (2 pasajeros) y revisar la salida 3: con el cálculo da 11 disponibles sin tocar nada más. | **Aceptada:** los cupos se calculan. Preguntas 3 y 5. |
+| "Si se edita el itinerario de un paquete, las reservas antiguas mostrarían el itinerario nuevo." | Reserva 4 de *Costa y Capital*: si se cambiara Valparaíso por otro destino, el historial cambiaría. | **Aceptada como regla de negocio:** no se edita el itinerario de un paquete con salidas; se crea uno nuevo. Se evaluó copiar el itinerario en cada reserva y se **descartó** por duplicar datos. En el Sprint 4 la regla se ajustó: el itinerario se bloquea cuando el paquete tiene reservas (caso 8.2). |
+| "Guardar el estado del pasajero (pendiente/viajando/finalizado) en una columna." | Con la consulta derivada de `stage_progress` se obtienen los mismos conteos (pregunta 6). | **Descartada:** una columna podría contradecir los avances registrados. |
+| "El término de una etapa sobrescribe `recorded_by`: se pierde quién registró el inicio." *(Sprint 3)* | Completar Mendoza en la reserva 1: con v2, el responsable del inicio se reemplazaba. | **Aceptada con cambio:** se propuso una tabla de historial aparte; se eligió agregar `completed_by`, porque las etapas solo avanzan y dos pares fecha/responsable bastan. |
 
 ## 4. Revisión crítica de una regla con IA (Sprint 3)
 
@@ -87,10 +93,11 @@ Se le entregó a la IA una regla y el fragmento que la implementa, y se le pidi�
 
 ## 6. Cómo se validó el código
 
-- **203 pruebas automáticas** (`python -m unittest -v`) que se ejecutan en SQLite y en MySQL 8.0 (base de prueba separada): conexión, restricciones, inyección SQL, CRUD por capas, persistencia al reiniciar, login y bloqueo, permisos, reservas, mini desafío de los 3 cupos, paquetes y salidas, avance del viaje con historial, informe de pasajeros, el recorrido completo con reinicio y las diez preguntas.
+- **304 pruebas automáticas** (`python -m unittest -v`) que se ejecutan en SQLite y en MySQL 8.0 (base de prueba separada): conexión, restricciones, inyección SQL, CRUD por capas, persistencia al reiniciar, login y bloqueo, permisos, reservas, mini desafío de los 3 cupos, paquetes y salidas, avance del viaje con historial, informe de pasajeros, el recorrido completo con reinicio, las diez preguntas y la interfaz web.
 - [Registro de pruebas y correcciones del Sprint 3](registro_pruebas.md): caso, resultado esperado, observado y corrección.
 - `python validate_db.py` en ambos motores: las diez respuestas fueron idénticas.
 - Pruebas manuales en la consola propia (Git Bash), que detectaron los casos 3.4, 3.5 y 3.12.
+- Revisión de la web en Chrome, en escritorio y en celular, que detectó los casos 8.1, 8.3 y 8.4.
 
 ## 7. Para la defensa
 
@@ -99,3 +106,18 @@ Se le entregó a la IA una regla y el fragmento que la implementa, y se le pidi�
 - Contar la revisión crítica de la sección 4: regla, caso límite, qué se observó, qué se corrigió y cómo se comprobó.
 
 **Aporte propio** *(completar)*: …
+
+## 8. Sprint 4: interfaz web con Flask
+
+**Apoyo de la IA:** escribió el plan por fases ([plan_web.md](plan_web.md)), la capa `web/` (rutas, plantillas, CSS y pruebas con `app.test_client()`), revisó cada pantalla con capturas automáticas en escritorio y celular, y buscó fotos con licencia libre de los destinos.
+
+**Decisiones propias:** Flask en vez de Django, que la web llame a los mismos servicios que la consola, qué pantallas tiene cada rol, el CRUD completo de paquetes y la paleta de colores.
+
+| # | Caso | Problema detectado | Decisión | Criterio |
+|---|---|---|---|---|
+| 8.1 | Rol repetido en la barra | La barra mostraba "Administrador administrador": el nombre de la cuenta ya incluía el rol. Se detectó con una captura. | Modificado: el rol se muestra solo si el nombre no lo incluye. | **Claridad** de la interfaz. |
+| 8.2 | Paquetes sin edición | La web seguía la regla del Sprint 3 (retirar en vez de editar) y el CRUD de paquetes quedaba incompleto. | Modificado: se agrega "Editar paquete" en la web y en la consola. El itinerario se bloquea solo si el paquete tiene reservas, y cada reserva conserva el precio con que se hizo. | **CRUD completo** sin perder el historial. |
+| 8.3 | Opción nueva en el menú de consola | "Editar paquete" quedó como opción 3 y el aviso "programa una salida (opción 3)" apuntaba a otra acción; una prueba lo detectó. | Modificado: la opción nueva va al final del menú. | **No romper** lo que ya funcionaba. |
+| 8.4 | Diseño de la web | La primera versión era muy sobria. Se probó una paleta azul y amarilla, que no gustó, y se eligió una turquesa a partir de un moodboard propio. | Modificado: boletos de viaje con talón, fotos de los destinos y paleta turquesa, sin degradados. | **Identidad** de agencia de viajes. |
+| 8.5 | Fotos de los destinos | Algunas fotos propuestas tenían letreros de marcas o autos en primer plano. | Descartadas esas fotos; las elegidas tienen licencia Creative Commons y su crédito en el pie de página. Son fotos de referencia, no de la agencia. | **Licencias** y uso honesto de las imágenes. |
+| 8.6 | Total de la reserva | La IA propuso calcular el total en el navegador para mostrarlo al instante. | Adoptado solo como ayuda visual: el total que se guarda siempre lo calcula el servicio, y sin JavaScript la reserva funciona igual. | **Integridad** del precio. |

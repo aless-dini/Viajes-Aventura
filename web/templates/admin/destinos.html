@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Destinos · Administración · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome welcome-row">
+  <div>
+    <h1 class="display display-small">Destinos</h1>
+    <p class="lead">Los lugares que pueden formar parte de un itinerario. Un destino retirado no se puede agregar a paquetes nuevos.</p>
+  </div>
+  <p><a class="button" href="{{ url_for('admin.destination_new') }}">Nuevo destino</a></p>
+</section>
+{% if places %}
+  <ul class="rows">
+    {% for place in places %}
+      <li class="row{% if not place.active %} is-retired{% endif %}">
+        <div class="row-main">
+          <span class="row-title">{{ place.name }}</span>
+          <span class="row-sub">{{ place.country }}{% if place.description %}. {{ place.description }}{% endif %}</span>
+        </div>
+        <span class="status {{ 'status-confirmed' if place.active else 'status-cancelled' }}">{{ 'Activo' if place.active else 'Retirado' }}</span>
+        <div class="row-actions">
+          <a class="button button-quiet" href="{{ url_for('admin.destination_edit', destination_id=place.id) }}">Editar</a>
+          {% if place.active %}
+            <a class="button button-quiet" href="{{ url_for('admin.destination_remove', destination_id=place.id) }}">Eliminar</a>
+          {% else %}
+            <form method="post" action="{{ url_for('admin.destination_reactivate', destination_id=place.id) }}">
+              {{ form.csrf_token }}
+              <button class="button button-quiet" type="submit">Reactivar</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">Todavía no hay destinos. Crea el primero para poder armar paquetes.</p>
+{% endif %}
+{% endblock %}

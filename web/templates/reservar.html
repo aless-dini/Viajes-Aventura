@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route %}
+{% block title %}Reservar {{ offer.package_name }} · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <p class="back"><a href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">Volver a la salida</a></p>
+    <h1 class="display display-small">Quiénes viajan</h1>
+    <p class="lead">{{ offer.package_name }}, del {{ offer.start_date|fecha }} al {{ offer.end_date|fecha }}. Cada pasajero paga {{ offer.price|clp }}.</p>
+    <div class="detail-route">{{ route(offer.itinerary) }}</div>
+  </section>
+
+  <section class="entry-form panel" aria-labelledby="people-title">
+    <h2 id="people-title">Pasajeros</h2>
+    {% if problem %}
+      <p class="form-error" role="alert">{{ problem }}</p>
+    {% else %}
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <form method="get" action="{{ url_for('client.book', departure_id=offer.departure_id) }}" class="count-form">
+        <label class="field-label" for="pasajeros">Personas</label>
+        <select class="field-input" id="pasajeros" name="pasajeros">
+          {% for number in range(1, max_passengers + 1) %}<option value="{{ number }}"{% if number == passengers|length %} selected{% endif %}>{{ number }}</option>{% endfor %}
+        </select>
+        <button class="button button-quiet" type="submit">Cambiar</button>
+      </form>
+      <form method="post" action="{{ url_for('client.book', departure_id=offer.departure_id) }}" novalidate>
+        {{ form.csrf_token }}
+        <input type="hidden" name="pasajeros" value="{{ passengers|length }}">
+        {% for name, document in passengers %}
+          {% set n = loop.index %}
+          <fieldset class="passenger">
+            <legend class="passenger-title">Pasajero {{ n }}</legend>
+            <div class="field">
+              <label class="field-label" for="nombre_{{ n }}">Nombre completo</label>
+              <input class="field-input" id="nombre_{{ n }}" name="nombre_{{ n }}" value="{{ name }}" maxlength="120" autocomplete="{{ 'name' if n == 1 else 'off' }}">
+            </div>
+            <div class="field">
+              <label class="field-label" for="documento_{{ n }}">RUT o pasaporte</label>
+              <input class="field-input" id="documento_{{ n }}" name="documento_{{ n }}" value="{{ document }}" maxlength="20" autocomplete="off" aria-describedby="documento-hint">
+            </div>
+          </fieldset>
+        {% endfor %}
+        <p class="field-hint" id="documento-hint">El documento lleva entre 5 y 20 caracteres: números, letras y guion.</p>
+        <button class="button" type="submit">Revisar la reserva</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

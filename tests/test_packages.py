@@ -77,6 +77,42 @@ class PackageChecks:
         self.service.reactivate_package(1)
         self.assertTrue(self.service.get_package(1).active)
 
+    def test_update_package_without_reservations_changes_everything(self):
+        self.service.update_package(3, "Andes y Plata", "Tres países.", "275.000", [3, 1, 5])
+        item = self.service.get_package(3)
+        self.assertEqual((item.name, item.price, item.route),
+                         ("Andes y Plata", 275000, "Mendoza -> Santiago -> Montevideo"))
+        self.assertEqual(self.service.package_details(3).description, "Tres países.")
+        self.assertFalse(self.service.itinerary_locked(3))
+
+    def test_package_with_reservations_keeps_its_itinerary(self):
+        self.assertTrue(self.service.itinerary_locked(1))
+        with self.assertRaises(BusinessRuleError):
+            self.service.update_package(1, "Ruta del Vino", "", 450000, [1, 2])
+        self.service.update_package(1, "Ruta del Vino", "Nueva descripción.", 480000, [1, 3, 2])
+        self.assertEqual(self.service.get_package(1).price, 480000)
+        with self.db.connect() as connection:
+            prices = connection.execute(
+                "SELECT DISTINCT unit_price FROM reservations r JOIN departures d "
+                "ON d.id = r.departure_id WHERE d.package_id = 1").fetchall()
+        self.assertEqual([row[0] for row in prices], [450000])
+
+    def test_update_keeps_retired_stops_but_rejects_new_ones(self):
+        self.service.update_package(2, "Costa Central", "", 300000, [1, 4])
+        self.assertEqual(self.service.get_package(2).name, "Costa Central")
+        with self.assertRaises(BusinessRuleError):
+            self.service.update_package(3, "Andes Express", "", 250000, [3, 4])
+
+    def test_update_rejects_duplicate_names_and_bad_data(self):
+        with self.assertRaises(DuplicateError):
+            self.service.update_package(3, "ruta del vino", "", 250000, [3, 1])
+        with self.assertRaises(ValidationError):
+            self.service.update_package(3, "Andes Express", "", 0, [3, 1])
+        with self.assertRaises(NotFoundError):
+            self.service.update_package(99, "Nada", "", 1000, [3, 1])
+        with self.assertRaises(PermissionDeniedError):
+            self._service(ANA).update_package(3, "Andes Express", "", 250000, [3, 1])
+
     def test_client_cannot_prepare_the_offer(self):
         client = self._service(ANA)
         with self.assertRaises(PermissionDeniedError):

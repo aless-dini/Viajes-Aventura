@@ -1,4 +1,4 @@
-# Registro de pruebas y correcciones – Sprint 3
+# Registro de pruebas y correcciones – Sprints 3 y 4
 
 Laboratorio de pruebas y correcciones: ejecutar un caso correcto, provocar una entrada inválida, corregir, repetir la prueba y verificar ambos motores.
 Datos ficticios de `persistence/seed_data.sql`. Fecha de las pruebas: 03-12-2026.
@@ -47,6 +47,41 @@ Cada fila se ejecuta con `python -m unittest -v` en **SQLite y MySQL** (203 prue
 | C8 | Reinicio | Recorrido completo: el administrador prepara la oferta → Ana reserva para 2 → el administrador registra una etapa → Ana ve su historial; cada paso es una ejecución nueva del programa | Todo se recupera después de cada reinicio. | `test_complete_journey_of_slide_six_survives_a_restart`, `test_progress_survives_a_restart` |
 | C9 | Base del Sprint 2 | Iniciar el programa con una base sin `completed_by` | La columna se agrega y las 11 etapas terminadas quedan con su responsable. | `OldDatabaseMigrationTest` (SQLite) y comprobación manual en la base de prueba de MySQL |
 | C10 | Informe de pasajeros | *Ruta del Vino*, enero de 2026 / estado *viajando* | 2 pasajeros (Pedro y Marta Soto) / 3 pasajeros | `test_passenger_report_by_package_period_and_status` |
+
+## Sprint 4 · Interfaz web
+
+Pruebas de `tests/test_web.py` con `app.test_client()`, en **SQLite y MySQL** (304 pruebas en total, OK en ambos). Fecha: 07-12-2026.
+
+### P4 · Rol repetido en la barra (fallo corregido)
+
+| Caso | Esperado | Observado en la primera versión | Corrección |
+|---|---|---|---|
+| Iniciar sesión como *Administrador* (cuenta del `.env`). | La barra muestra el nombre y el rol una sola vez. | "Administrador administrador". | El rol se muestra solo si el nombre no lo incluye. Comprobado en Chrome. |
+
+### P5 · Opción nueva en el menú de paquetes (fallo corregido)
+
+| Caso | Esperado | Observado | Corrección |
+|---|---|---|---|
+| Registrar un paquete en la consola después de agregar "Editar paquete". | El aviso "programa una salida (opción 3)" lleva a Programar salida. | La opción 3 pasó a ser Editar paquete y la prueba del menú falló. | "Editar paquete" va al final del menú; la prueba vuelve a pasar. |
+
+### Comprobaciones de la web
+
+| # | Comprobación | Caso | Resultado | Prueba |
+|---|---|---|---|---|
+| W1 | CSRF (RNF11) | POST sin token en el login, al cancelar una reserva y en las acciones del administrador | 400 en español y no se cambia nada. | `test_post_without_csrf_token_is_rejected`, `test_cancel_needs_post_with_token`, `test_admin_changes_need_post_with_token` |
+| W2 | Sesión | Login correcto | La cookie guarda solo `user_id`, es `HttpOnly` y `SameSite=Lax`. | `test_successful_login_keeps_only_the_user_id`, `test_security_headers_and_cookie_flags` |
+| W3 | Login | Contraseña incorrecta y cuarto intento | Mensaje que no dice qué dato falló; luego "Cuenta bloqueada temporalmente". | `test_wrong_login_does_not_say_which_field_failed`, `test_fourth_attempt_shows_the_lock` |
+| W4 | Permisos por rol (RF03) | Un cliente entra a `/admin/...` | 403 en español. | `test_admin_pages_answer_403_to_a_client`, `test_client_gets_403_on_admin_pages` |
+| W5 | Reservas ajenas | Ana abre `/mis-reservas/6`, de Carla | 404: la reserva no existe para ella. | `test_client_cannot_open_another_clients_reservation` |
+| W6 | XSS | Un paquete llamado `<script>alert(1)</script>` | Se muestra como texto (`&lt;script&gt;`), no se ejecuta. | `test_user_text_is_escaped` |
+| W7 | Redirección abierta | `/login?next=//sitio-falso.test` | Después del login vuelve al inicio, no al otro sitio. | `test_next_cannot_point_to_another_site` |
+| W8 | Reserva en dos pasos | Preparar una reserva y no confirmarla | No se guarda nada hasta confirmar; el total lo calcula el servicio. | `test_booking_reviews_first_and_saves_only_on_confirm` |
+| W9 | Errores con los datos escritos | Confirmar con un documento de un carácter; volver a corregir | Mensaje en español y los cupos no cambian; al corregir, los datos escritos siguen en el formulario. | `test_booking_errors_are_shown_and_nothing_is_saved`, `test_correcting_keeps_the_typed_data` |
+| W10 | Cancelación | Carla cancela su reserva 6 | Pide confirmar y después libera los cupos. | `test_cancel_asks_first_and_frees_the_slots` |
+| W11 | Editar paquete con reservas | Cambiar el itinerario y el precio de *Ruta del Vino* | El itinerario no cambia, el precio nuevo es $480.000 y las reservas existentes conservan $450.000. | `test_editing_a_package_with_reservations_keeps_its_route`, `test_package_with_reservations_keeps_its_itinerary` |
+| W12 | Avance desde la web | Registrar una etapa para todos o para un pasajero, y un estado inválido | Se guarda con fecha y responsable; el error se muestra en español. | `test_admin_records_progress_for_everyone_or_one_passenger`, `test_progress_errors_are_shown` |
+| W13 | Informe de pasajeros | Filtros por paquete, período y estado | Coincide con el servicio de la consola. | `test_passenger_report_matches_the_service` |
+| W14 | Base caída y clave faltante | Base no disponible / sin `FLASK_SECRET_KEY` | Página 503 en español / la web no arranca y explica cómo generar la clave. | `test_database_down_gives_503_in_spanish`, `test_without_secret_key_the_web_does_not_start` |
 
 ## Pendientes
 

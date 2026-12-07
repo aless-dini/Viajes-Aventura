@@ -5,6 +5,7 @@ from datetime import datetime
 from flask import Blueprint
 
 from business.auth_service import AuthService
+from domain.user import Session
 from domain.exceptions import ViajesAventuraError
 from persistence.database import DatabaseError
 from persistence.user_repository import UserRepository
@@ -15,6 +16,7 @@ from web.auth import admin_required, safe_next
 
 NOW = datetime(2026, 11, 25, 9, 0)
 PASSWORD = "Clave2026"
+ADMIN_SESSION = Session(1, "Admin Agencia", "admin")
 TOKEN = re.compile(r'name="csrf_token" type="hidden" value="([^"]+)"')
 
 
@@ -168,6 +170,282 @@ class WebChecks:
         response = self.client.get("/no-existe")
         self.assertEqual(response.status_code, 404)
         self.assertIn("No encontramos esa página", response.get_data(as_text=True))
+
+    def book(self, step_path, passengers, extra=None):
+        data = {"csrf_token": self.token("/salidas/3/reservar"), "pasajeros": len(passengers)}
+        for number, (name, document) in enumerate(passengers, start=1):
+            data[f"nombre_{number}"] = name
+            data[f"documento_{number}"] = document
+        data.update(extra or {})
+        return self.client.post(step_path, data=data)
+
+    def free_slots(self, departure_id=3):
+        return next(
+            offer.available_slots for offer in self._catalog().upcoming_departures()
+            if offer.departure_id == departure_id)
+
+    def _catalog(self):
+        from business.catalog_service import CatalogService
+        from persistence.package_repository import PackageRepository
+        return CatalogService(PackageRepository(self.db), today=lambda: NOW.date())
+
+    def test_client_sees_menu_and_book_buttons(self):
+        self.login()
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Mis reservas", page)
+        self.assertIn("/salidas/3/reservar", page)
+        self.assertIn("Tus viajes vigentes", page)
+
+    def test_booking_reviews_first_and_saves_only_on_confirm(self):
+        self.login()
+        before = self.free_slots()
+        people = [("Ana Rojas", "11.111.111-1"), ("Luis Rojas", "22222222-2")]
+        review = self.book("/salidas/3/reservar", people)
+        self.assertEqual(review.status_code, 200)
+        page = review.get_data(as_text=True)
+        self.assertIn("$900.000", page)
+        self.assertIn("11111111-1", page)
+        self.assertEqual(self.free_slots(), before)
+        done = self.book("/salidas/3/confirmar", people, {"total": "1"})
+        self.assertEqual(done.status_code, 302)
+        self.assertIn("/mis-reservas/", done.headers["Location"])
+        self.assertEqual(self.free_slots(), before - 2)
+        detail = self.client.get(done.headers["Location"]).get_data(as_text=True)
+        self.assertIn("confirmada", detail)
+        self.assertIn("$900.000", detail)
+        self.assertIn("Luis Rojas", detail)
+
+    def test_booking_errors_are_shown_and_nothing_is_saved(self):
+        self.login()
+        before = self.free_slots()
+        response = self.book("/salidas/3/confirmar", [("Ana Rojas", "x")])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("El documento debe tener entre 5 y 20 caracteres", response.get_data(as_text=True))
+        self.assertEqual(self.free_slots(), before)
+
+    def test_correcting_keeps_the_typed_data(self):
+        self.login()
+        page = self.book("/salidas/3/reservar", [("Ana Rojas", "11111111-1")],
+                         {"paso": "corregir"}).get_data(as_text=True)
+        self.assertIn('value="Ana Rojas"', page)
+
+    def test_started_departure_cannot_be_booked(self):
+        self.login()
+        page = self.client.get("/salidas/2/reservar").get_data(as_text=True)
+        self.assertIn("ya comenzó", page)
+        self.assertNotIn("Revisar la reserva", page)
+
+    def test_client_cannot_open_another_clients_reservation(self):
+        self.login()
+        self.assertEqual(self.client.get("/mis-reservas/6").status_code, 404)
+        self.assertEqual(self.client.get("/mis-reservas/6/cancelar").status_code, 404)
+
+    def test_my_reservations_and_progress(self):
+        self.login()
+        page = self.client.get("/mis-reservas").get_data(as_text=True)
+        self.assertIn("Vigentes", page)
+        self.assertIn("Historial", page)
+        detail = self.client.get("/mis-reservas/1").get_data(as_text=True)
+        self.assertIn("Luis Rojas", detail)
+        self.assertIn("Viajando", detail)
+        self.assertNotIn("Cancelar reserva", detail)
+
+    def test_cancel_asks_first_and_frees_the_slots(self):
+        self.login("carla@correo.test")
+        before = self.free_slots()
+        confirm = self.client.get("/mis-reservas/6/cancelar").get_data(as_text=True)
+        self.assertIn("¿Cancelar la reserva N°&nbsp;6?", confirm)
+        self.assertEqual(self.free_slots(), before)
+        response = self.client.post("/mis-reservas/6/cancelar",
+                                    data={"csrf_token": self.token("/mis-reservas/6/cancelar")})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.free_slots(), before + 1)
+        self.assertIn("Cancelada", self.client.get("/mis-reservas/6").get_data(as_text=True))
+
+    def test_cancel_needs_post_with_token(self):
+        self.login("carla@correo.test")
+        self.assertEqual(self.client.post("/mis-reservas/6/cancelar").status_code, 400)
+        self.assertIn("Confirmada", self.client.get("/mis-reservas/6").get_data(as_text=True))
+
+    def test_admin_cannot_book(self):
+        self.login("admin@viajesaventura.test")
+        self.assertEqual(self.client.get("/salidas/3/reservar").status_code, 403)
+        self.assertEqual(self.client.get("/mis-reservas").status_code, 403)
+
+    def test_destinations_and_departure_detail(self):
+        self.login()
+        self.assertIn("Mendoza", self.client.get("/destinos").get_data(as_text=True))
+        page = self.client.get("/salidas/3").get_data(as_text=True)
+        self.assertIn("¿Cuántas personas viajan?", page)
+        self.assertEqual(self.client.get("/salidas/999").status_code, 404)
+
+    def admin_post(self, path, data=None, token_path="/admin/destinos"):
+        return self.client.post(path, data=dict(data or {}, csrf_token=self.token(token_path)))
+
+    def test_client_gets_403_on_admin_pages(self):
+        self.login()
+        for path in ("/admin/destinos", "/admin/paquetes", "/admin/salidas",
+                     "/admin/paquetes/1/salidas", "/admin/destinos/nuevo"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 403)
+
+    def test_admin_creates_and_edits_a_destination(self):
+        self.login("admin@viajesaventura.test")
+        response = self.admin_post("/admin/destinos/nuevo",
+                                   {"name": "Lima", "country": "Perú", "description": ""})
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get("/admin/destinos").get_data(as_text=True)
+        self.assertIn("Lima", page)
+        again = self.admin_post("/admin/destinos/nuevo",
+                                {"name": "lima", "country": "perú", "description": "Otra"})
+        self.assertEqual(again.status_code, 400)
+        self.assertIn("Ya existe el destino", again.get_data(as_text=True))
+        self.assertIn('value="lima"', again.get_data(as_text=True))
+        edited = self.admin_post("/admin/destinos/1/editar",
+                                 {"name": "Santiago de Chile", "country": "Chile",
+                                  "description": "Capital."})
+        self.assertEqual(edited.status_code, 302)
+        self.assertIn("Santiago de Chile", self.client.get("/admin/destinos").get_data(as_text=True))
+
+    def test_removing_a_destination_deletes_or_retires(self):
+        self.login("admin@viajesaventura.test")
+        self.assertEqual(self.client.get("/admin/destinos/5/eliminar").status_code, 200)
+        self.admin_post("/admin/destinos/5/eliminar")
+        self.assertNotIn("/admin/destinos/5/editar",
+                         self.client.get("/admin/destinos").get_data(as_text=True))
+        response = self.admin_post("/admin/destinos/1/eliminar")
+        self.assertEqual(response.status_code, 302)
+        with self.db.connect() as connection:
+            active = connection.execute("SELECT active FROM destinations WHERE id = 1").fetchone()[0]
+        self.assertEqual(int(active), 0)
+        self.admin_post("/admin/destinos/1/reactivar")
+        with self.db.connect() as connection:
+            active = connection.execute("SELECT active FROM destinations WHERE id = 1").fetchone()[0]
+        self.assertEqual(int(active), 1)
+
+    def test_admin_changes_need_post_with_token(self):
+        self.login("admin@viajesaventura.test")
+        self.assertEqual(self.client.get("/admin/destinos/4/reactivar").status_code, 405)
+        self.assertEqual(self.client.get("/admin/paquetes/1/retirar").status_code, 405)
+        self.assertEqual(self.client.post("/admin/paquetes/1/retirar").status_code, 400)
+        self.assertEqual(self.client.post("/admin/destinos/5/eliminar").status_code, 400)
+        self.assertIn("Montevideo", self.client.get("/admin/destinos").get_data(as_text=True))
+
+    def test_admin_creates_a_package_in_the_chosen_order(self):
+        self.login("admin@viajesaventura.test")
+        response = self.admin_post("/admin/paquetes/nuevo", {
+            "name": "Río de la Plata", "description": "", "price": "380.000",
+            "destino": ["2", "5"], "orden_2": "2", "orden_5": "1"})
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get("/admin/paquetes").get_data(as_text=True)
+        self.assertIn("Montevideo, Buenos Aires", page)
+
+    def test_package_form_errors_keep_the_data(self):
+        self.login("admin@viajesaventura.test")
+        response = self.admin_post("/admin/paquetes/nuevo", {
+            "name": "Solo uno", "description": "", "price": "100000",
+            "destino": ["2"], "orden_2": "1"})
+        self.assertEqual(response.status_code, 400)
+        page = response.get_data(as_text=True)
+        self.assertIn("al menos 2 destinos", page)
+        self.assertIn('value="Solo uno"', page)
+        repeated = self.admin_post("/admin/paquetes/nuevo", {
+            "name": "Doble", "description": "", "price": "100000",
+            "destino": ["2", "5"], "orden_2": "1", "orden_5": "1"})
+        self.assertIn("mismo número de orden", repeated.get_data(as_text=True))
+
+    def test_editing_a_package_with_reservations_keeps_its_route(self):
+        self.login("admin@viajesaventura.test")
+        form = self.client.get("/admin/paquetes/1/editar").get_data(as_text=True)
+        self.assertIn("ya tiene reservas", form)
+        response = self.admin_post("/admin/paquetes/1/editar", {
+            "name": "Ruta del Vino", "description": "Tres ciudades.", "price": "480000",
+            "destino": ["1", "2"], "orden_1": "1", "orden_2": "2"})
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get("/admin/paquetes").get_data(as_text=True)
+        self.assertIn("$480.000", page)
+        self.assertIn("Santiago, Mendoza, Buenos Aires", page)
+
+    def test_retire_reactivate_and_schedule(self):
+        self.login("admin@viajesaventura.test")
+        self.admin_post("/admin/paquetes/3/retirar")
+        self.assertNotIn("Andes Express", self._catalog_names())
+        self.admin_post("/admin/paquetes/3/reactivar")
+        response = self.admin_post("/admin/paquetes/3/salidas",
+                                   {"start": "2027-01-10", "end": "2027-01-15", "slots": "4"})
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get("/admin/paquetes/3/salidas").get_data(as_text=True)
+        self.assertIn("10-01-2027", page)
+        bad = self.admin_post("/admin/paquetes/3/salidas",
+                              {"start": "2027-01-10", "end": "2027-01-05", "slots": "4"})
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("posterior a la de inicio", bad.get_data(as_text=True))
+
+    def test_admin_lists_and_filters_reservations(self):
+        self.login("admin@viajesaventura.test")
+        page = self.client.get("/admin/reservas").get_data(as_text=True)
+        self.assertIn("6 reservas", page)
+        filtered = self.client.get("/admin/reservas?salida=2").get_data(as_text=True)
+        self.assertIn("2 reservas", filtered)
+        detail = self.client.get("/admin/reservas/1").get_data(as_text=True)
+        self.assertIn("Ana Rojas", detail)
+        self.assertIn("Registrar avance", detail)
+        self.assertEqual(self.client.get("/admin/reservas/999").status_code, 404)
+
+    def test_admin_records_progress_for_everyone_or_one_passenger(self):
+        self.login("admin@viajesaventura.test")
+        token_path = "/admin/reservas/1"
+        done = self.admin_post("/admin/reservas/1/avance",
+                               {"pasajero": "", "etapa": "2", "estado": "completada"}, token_path)
+        self.assertEqual(done.status_code, 302)
+        page = self.client.get("/admin/reservas/1").get_data(as_text=True)
+        self.assertIn("Avance registrado para 2 pasajeros.", page)
+        self.assertIn("(Admin Agencia)", page)
+        one = self.admin_post("/admin/reservas/1/avance",
+                              {"pasajero": "2", "etapa": "3", "estado": "en_curso"}, token_path)
+        self.assertEqual(one.status_code, 302)
+        with self.db.connect() as connection:
+            started = connection.execute(
+                "SELECT COUNT(*) FROM stage_progress sp JOIN itinerary_stops s "
+                "ON s.id = sp.itinerary_stop_id WHERE s.visit_order = 3 "
+                "AND sp.passenger_id IN (1, 2)").fetchone()[0]
+        self.assertEqual(int(started), 1)
+
+    def test_progress_errors_are_shown(self):
+        self.login("admin@viajesaventura.test")
+        early = self.admin_post("/admin/reservas/6/avance",
+                                {"pasajero": "", "etapa": "1", "estado": "en_curso"},
+                                "/admin/reservas/6")
+        self.assertEqual(early.status_code, 400)
+        self.assertIn("aún no comienza", early.get_data(as_text=True))
+        skip = self.admin_post("/admin/reservas/1/avance",
+                               {"pasajero": "", "etapa": "3", "estado": "completada"},
+                               "/admin/reservas/1")
+        self.assertEqual(skip.status_code, 400)
+        self.assertIn("etapas anteriores", skip.get_data(as_text=True))
+        self.assertEqual(self.client.post("/admin/reservas/1/avance").status_code, 400)
+
+    def test_passenger_report_matches_the_service(self):
+        from business.service_factory import build_services
+        self.login("admin@viajesaventura.test")
+        trips = build_services(self.db, ADMIN_SESSION, lambda: NOW).trips
+        for query, args in (("", ()), ("?paquete=1", ("1",)),
+                            ("?estado=viajando", (None, None, None, "viajando")),
+                            ("?desde=2026-11-01&hasta=2026-12-31",
+                             (None, "2026-11-01", "2026-12-31"))):
+            with self.subTest(query=query):
+                expected = len(trips.passenger_report(*args))
+                page = self.client.get("/admin/informe-pasajeros" + query).get_data(as_text=True)
+                if expected:
+                    label = "pasajero" if expected == 1 else "pasajeros"
+                    self.assertIn(f"{expected} {label}", page)
+                else:
+                    self.assertIn("No hay pasajeros con esos filtros.", page)
+        bad = self.client.get("/admin/informe-pasajeros?desde=2027-01-10&hasta=2027-01-01")
+        self.assertEqual(bad.status_code, 400)
+
+    def _catalog_names(self):
+        return " ".join(offer.package_name for offer in self._catalog().available_departures())
 
     def _session(self):
         with self.client.session_transaction() as session:

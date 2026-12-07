@@ -10,20 +10,80 @@
 </ol>
 {%- endmacro %}
 
-{% macro departure(offer) -%}
-<article class="trip">
-  <h3 class="trip-name">{{ offer.package_name }}</h3>
-  {{ route(offer.itinerary) }}
-  <dl class="trip-facts">
-    <div><dt>Sale</dt><dd>{{ offer.start_date|fecha }}</dd></div>
-    <div><dt>Vuelve</dt><dd>{{ offer.end_date|fecha }}</dd></div>
-    <div><dt>Por persona</dt><dd>{{ offer.price|clp }}</dd></div>
-    <div>
-      <dt>Cupos libres</dt>
-      <dd>{% if offer.available_slots > 0 %}{{ offer.available_slots }} de {{ offer.total_slots }}{% else %}Sin cupos{% endif %}</dd>
+{% macro facts(offer) -%}
+<dl class="trip-facts">
+  <div><dt>Sale</dt><dd>{{ offer.start_date|fecha }}</dd></div>
+  <div><dt>Vuelve</dt><dd>{{ offer.end_date|fecha }}</dd></div>
+  <div><dt>Por persona</dt><dd>{{ offer.price|clp }}</dd></div>
+  <div>
+    <dt>Cupos libres</dt>
+    <dd>{% if offer.available_slots > 0 %}{{ offer.available_slots }} de {{ offer.total_slots }}{% else %}Sin cupos{% endif %}</dd>
+  </div>
+</dl>
+{%- endmacro %}
+
+{% macro photo(item, sizes='(max-width: 52rem) 100vw, 40vw', eager=False) -%}
+<img class="photo" src="{{ url_for('static', filename=item.large) }}" srcset="{{ url_for('static', filename=item.small) }} 500w, {{ url_for('static', filename=item.large) }} 960w" sizes="{{ sizes }}" alt="{{ item.alt }}"{% if not eager %} loading="lazy"{% endif %} decoding="async">
+{%- endmacro %}
+
+{% macro departure(offer, linked=False, bookable=False) -%}
+{% set picture = foto_viaje(offer.itinerary) %}
+<article class="ticket">
+  <div class="ticket-main">
+    <div class="ticket-photo{% if not picture %} ticket-photo-empty{% endif %}">
+      {% if picture %}{{ photo(picture) }}{% endif %}
+      <span class="ticket-days">{{ (offer.end_date - offer.start_date).days + 1 }} días</span>
     </div>
-  </dl>
+    <div class="ticket-body">
+      <h3 class="trip-name">
+        {%- if linked %}<a class="trip-link" href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">{{ offer.package_name }}</a>
+        {%- else %}{{ offer.package_name }}{% endif -%}
+      </h3>
+      {{ route(offer.itinerary) }}
+      <dl class="ticket-dates">
+        <div><dt>Sale</dt><dd>{{ offer.start_date|fecha }}</dd></div>
+        <div><dt>Vuelve</dt><dd>{{ offer.end_date|fecha }}</dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="ticket-stub">
+    <p class="ticket-price">{{ offer.price|clp }}<span>por persona</span></p>
+    <p class="ticket-slots{% if offer.available_slots == 0 %} is-full{% elif offer.available_slots <= 3 %} is-few{% endif %}">
+      {%- if offer.available_slots > 0 %}{{ offer.available_slots }} de {{ offer.total_slots }} cupos libres{% else %}Sin cupos{% endif -%}
+    </p>
+    {% if bookable and offer.available_slots > 0 %}
+      <a class="button button-sun" href="{{ url_for('client.book', departure_id=offer.departure_id) }}">Reservar</a>
+      <a class="ticket-more" href="{{ url_for('client.departure', departure_id=offer.departure_id) }}">Ver detalle</a>
+    {% endif %}
+  </div>
 </article>
+{%- endmacro %}
+
+{% macro booking(item, endpoint='client.reservation') -%}
+<li class="booking">
+  <a class="booking-link" href="{{ url_for(endpoint, reservation_id=item.reservation_id) }}">
+    <span class="booking-name">{{ item.package_name }}</span>
+    <span class="booking-number">Reserva N°&nbsp;{{ item.reservation_id }}</span>
+  </a>
+  <span class="booking-dates">{{ item.start_date|fecha }} al {{ item.end_date|fecha }}</span>
+  <span class="booking-people">{{ item.passengers }} {% if item.passengers == 1 %}pasajero{% else %}pasajeros{% endif %}</span>
+  <span class="booking-total">{{ item.total_cost|clp }}</span>
+  <span class="status status-{{ item.status }}">{{ item.status_name }}</span>
+</li>
+{%- endmacro %}
+
+{% macro progress(stages) -%}
+<ol class="route route-progress" aria-label="Avance por etapa">
+  {%- for stage in stages %}
+  <li class="route-stop is-{{ stage.status or 'pending' }}">
+    <span class="route-dot" aria-hidden="true"></span>
+    <span class="route-place">{{ stage.destination }}</span>
+    <span class="route-country">{{ stage.status_name|capitalize }}</span>
+    {% if stage.completed_at %}<span class="route-when">Terminó {{ stage.completed_at.strftime('%d-%m %H:%M') }}</span>
+    {% elif stage.started_at %}<span class="route-when">Comenzó {{ stage.started_at.strftime('%d-%m %H:%M') }}</span>{% endif %}
+  </li>
+  {%- endfor %}
+</ol>
 {%- endmacro %}
 
 {% macro field(f, hint=None, autocomplete=None) -%}

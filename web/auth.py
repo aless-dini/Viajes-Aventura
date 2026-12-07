@@ -53,9 +53,13 @@ def _services():
 def home():
     if g.user is None:
         return redirect(url_for("auth.login"))
-    catalog = _services().catalog
-    offers = catalog.upcoming_departures() if g.user.is_admin else catalog.available_departures()
-    return render_template("inicio.html", offers=offers)
+    services = _services()
+    if g.user.is_admin:
+        return render_template("inicio.html", offers=services.catalog.upcoming_departures(),
+                               current=[])
+    current = services.reservations.my_reservations_grouped(services.session).current
+    return render_template("inicio.html", offers=services.catalog.available_departures(),
+                           current=current)
 
 
 @bp.route("/login", methods=["GET", "POST"])

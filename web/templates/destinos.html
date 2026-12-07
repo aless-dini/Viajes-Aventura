@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import photo %}
+{% block title %}Destinos · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display display-small">Destinos</h1>
+  <p class="lead">Los lugares que recorren nuestros paquetes.</p>
+</section>
+{% if destinations %}
+  <ul class="places">
+    {% for place in destinations %}
+      {% set picture = foto(place.name) %}
+      <li class="place">
+        <div class="place-photo{% if not picture %} place-photo-empty{% endif %}">
+          {% if picture %}{{ photo(picture, '(max-width: 52rem) 100vw, 33vw') }}{% else %}<span aria-hidden="true">{{ place.name[:1] }}</span>{% endif %}
+        </div>
+        <h2 class="trip-name">{{ place.name }}</h2>
+        <p class="route-country">{{ place.country }}</p>
+        {% if place.description %}<p class="place-text">{{ place.description }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">Todavía no hay destinos publicados.</p>
+{% endif %}
+{% endblock %}

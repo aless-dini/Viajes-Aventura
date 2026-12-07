@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route, facts, photo %}
+{% block title %}{{ offer.package_name }} · Viajes Aventura{% endblock %}
+{% block content %}
+{% set picture = foto_viaje(offer.itinerary) %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <p class="back"><a href="{{ url_for('client.catalog') }}">Todos los paquetes</a></p>
+    <h1 class="display display-small">{{ offer.package_name }}</h1>
+    {% if offer.description %}<p class="lead">{{ offer.description }}</p>{% endif %}
+    {% if picture %}<div class="detail-photo">{{ photo(picture, '(max-width: 52rem) 100vw, 55vw', eager=True) }}</div>{% endif %}
+    <div class="detail-route">{{ route(offer.itinerary) }}</div>
+    {{ facts(offer) }}
+  </section>
+
+  {% if not user.is_admin %}
+  <section class="entry-form panel" aria-labelledby="book-title">
+    <h2 id="book-title">Reservar esta salida</h2>
+    {% if problem %}
+      <p class="form-error" role="alert">{{ problem }}</p>
+      <p><a class="button button-quiet" href="{{ url_for('client.catalog') }}">Ver otras salidas</a></p>
+    {% else %}
+      <form method="get" action="{{ url_for('client.book', departure_id=offer.departure_id) }}" class="quote" data-price="{{ offer.price }}">
+        <div class="field">
+          <label class="field-label" for="pasajeros">¿Cuántas personas viajan?</label>
+          <select class="field-input" id="pasajeros" name="pasajeros" aria-describedby="pasajeros-hint">
+            {% for number in range(1, max_passengers + 1) %}<option value="{{ number }}">{{ number }}</option>{% endfor %}
+          </select>
+          <p class="field-hint" id="pasajeros-hint">Cada persona ocupa un cupo y paga {{ offer.price|clp }}.</p>
+        </div>
+        <p class="quote-total" aria-live="polite"><span>Total</span> <output for="pasajeros" class="quote-amount">{{ offer.price|clp }}</output></p>
+        <button class="button" type="submit">Continuar</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/total.js') }}" defer></script>{% endblock %}

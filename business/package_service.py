@@ -42,6 +42,42 @@ class PackageService:
             raise NotFoundError(f"No existe un paquete con id {package_id}.")
         return package
 
+    def package_details(self, package_id):
+        require_admin(self._session)
+        package = self._repository.details(valid_id(package_id, "id del paquete"))
+        if package is None:
+            raise NotFoundError(f"No existe un paquete con id {package_id}.")
+        return package
+
+    def itinerary_locked(self, package_id):
+        return self._repository.has_reservations(self.package_details(package_id).id)
+
+    def update_package(self, package_id, name, description, price, destination_ids):
+        current = self.package_details(package_id)
+        ids = [valid_id(value, "id de destino") for value in destination_ids]
+        package = Package(name, description, price, ids, current.active, current.id)
+        new_route = package.destination_ids != current.destination_ids
+        if new_route and self._repository.has_reservations(current.id):
+            raise BusinessRuleError(
+                "El itinerario no se puede cambiar porque el paquete ya tiene reservas. "
+                "Sí puedes cambiar el nombre, la descripción y el precio."
+            )
+        for destination_id in set(package.destination_ids) - set(current.destination_ids):
+            destination = self._destinations.get_by_id(destination_id)
+            if destination is None:
+                raise NotFoundError(f"No existe un destino con id {destination_id}.")
+            if not destination.active:
+                raise BusinessRuleError(
+                    f"El destino {destination.name} está retirado; no se puede usar en un paquete."
+                )
+        same_name = self._repository.find_by_name(package.name)
+        if same_name is not None and same_name != current.id:
+            raise DuplicateError(f"Ya existe un paquete llamado {package.name}.")
+        try:
+            return self._repository.update(package, new_route)
+        except IntegrityViolation as error:
+            raise DuplicateError(f"Ya existe un paquete llamado {package.name}.") from error
+
     def schedule_departure(self, package_id, start_date, end_date, total_slots):
         package = self.get_package(package_id)
         if not package.active:

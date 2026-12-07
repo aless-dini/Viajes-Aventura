@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import departure %}
+{% block title %}Paquetes · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display display-small">Paquetes</h1>
+  <p class="lead">Cada paquete recorre sus destinos en orden. Estas son las salidas que todavía tienen cupos.</p>
+</section>
+<section aria-label="Salidas con cupos">
+  {% if offers %}
+    <div class="tickets">
+      {% for offer in offers %}{{ departure(offer, linked=True, bookable=not user.is_admin) }}{% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">Por ahora no hay salidas con cupos. La agencia publica fechas nuevas cada mes.</p>
+  {% endif %}
+</section>
+{% endblock %}

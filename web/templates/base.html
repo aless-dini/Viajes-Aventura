@@ -11,12 +11,28 @@
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <header class="bar">
     <div class="page bar-inner">
-      <a class="wordmark" href="{{ url_for('auth.home') }}">Viajes Aventura</a>
+      <a class="wordmark" href="{{ url_for('auth.home') }}">
+        <svg class="wordmark-mark" viewBox="0 0 40 16" aria-hidden="true"><path d="M5 8h30"/><circle cx="5" cy="8" r="4"/><circle cx="20" cy="8" r="3"/><circle cx="35" cy="8" r="4"/></svg>
+        Viajes Aventura
+      </a>
       {% if user %}
         <nav class="bar-nav" aria-label="Principal">
-          <a href="{{ url_for('auth.home') }}"
-             {% if request.endpoint == 'auth.home' %}aria-current="page"{% endif %}>Inicio</a>
-          {% block nav_links %}{% endblock %}
+          {% if user.is_admin %}
+            {% set links = [('auth.home', 'Inicio', ('auth.home',)),
+                            ('admin.departures', 'Salidas', ('admin.departures',)),
+                            ('admin.packages', 'Paquetes', ('admin.packages', 'admin.package_new', 'admin.package_edit', 'admin.departures_for')),
+                            ('admin.destinations', 'Destinos', ('admin.destinations', 'admin.destination_new', 'admin.destination_edit', 'admin.destination_remove')),
+                            ('admin.reservations', 'Reservas', ('admin.reservations', 'admin.reservation', 'admin.record_progress')),
+                            ('admin.passenger_report', 'Informe', ('admin.passenger_report',))] %}
+          {% else %}
+            {% set links = [('auth.home', 'Inicio', ('auth.home',)),
+                            ('client.catalog', 'Paquetes', ('client.catalog', 'client.departure', 'client.book', 'client.confirm')),
+                            ('client.reservations', 'Mis reservas', ('client.reservations', 'client.reservation', 'client.cancel')),
+                            ('client.destinations', 'Destinos', ('client.destinations',))] %}
+          {% endif %}
+          {% for endpoint, label, active in links %}
+            <a href="{{ url_for(endpoint) }}"{% if request.endpoint in active %} aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
         </nav>
         <div class="bar-user">
           <span class="bar-name">{{ user.full_name }}{% if user.role_name|lower not in user.full_name|lower %} <span class="bar-role">{{ user.role_name }}</span>{% endif %}</span>
@@ -36,6 +52,8 @@
     </div>
   </header>
 
+  {% block band %}{% endblock %}
+
   <main id="contenido" class="page">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
@@ -53,7 +71,11 @@
     <div class="page">
       <p class="foot-name">Viajes Aventura</p>
       <p class="foot-text">Paquetes que recorren varios destinos en el orden de su itinerario.</p>
+      <p class="foot-credits">Fotos de Wikimedia Commons:
+        {% for item in creditos_fotos() %}{{ item.name }}, de <a href="{{ item.page }}">{{ item.by }}</a> (<a href="{{ item.licence_url }}">{{ item.licence }}</a>){% if not loop.last %}; {% else %}.{% endif %}
+        {% endfor %}</p>
     </div>
   </footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

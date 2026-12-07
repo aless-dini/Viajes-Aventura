@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route %}
+{% block title %}Confirmar reserva · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <h1 class="display display-small">Revisa y confirma</h1>
+    <p class="lead">{{ offer.package_name }}, del {{ offer.start_date|fecha }} al {{ offer.end_date|fecha }}. Todavía no se ha guardado nada.</p>
+    <div class="detail-route">{{ route(offer.itinerary) }}</div>
+  </section>
+
+  <section class="entry-form panel" aria-labelledby="review-title">
+    <h2 id="review-title">Tu reserva</h2>
+    <ul class="people">
+      {% for person in reservation.passengers %}
+        <li><span class="people-name">{{ person.full_name }}</span> <span class="people-doc">{{ person.document_id }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl class="total">
+      <div><dt>{{ reservation.passengers|length }} × {{ reservation.unit_price|clp }}</dt><dd>{{ reservation.total_cost|clp }}</dd></div>
+    </dl>
+    <form method="post" action="{{ url_for('client.confirm', departure_id=offer.departure_id) }}">
+      {{ form.csrf_token }}
+      <input type="hidden" name="pasajeros" value="{{ reservation.passengers|length }}">
+      {% for person in reservation.passengers %}
+        <input type="hidden" name="nombre_{{ loop.index }}" value="{{ person.full_name }}">
+        <input type="hidden" name="documento_{{ loop.index }}" value="{{ person.document_id }}">
+      {% endfor %}
+      <button class="button" type="submit">Confirmar reserva</button>
+      <button class="button button-quiet button-wide" type="submit" name="paso" value="corregir" formaction="{{ url_for('client.book', departure_id=offer.departure_id) }}">Corregir datos</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
