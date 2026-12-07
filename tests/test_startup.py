@@ -1,5 +1,3 @@
-"""Shared start-up (startup.py) and the service factory used by the console and the web."""
-
 import unittest
 from datetime import date, datetime
 from unittest import mock
@@ -17,7 +15,6 @@ ANA = Session(2, "Ana Rojas", "client")
 
 
 class ClockTest(unittest.TestCase):
-
     def test_without_app_today_the_real_clock_is_used(self):
         with mock.patch.object(config, "APP_TODAY", ""):
             self.assertEqual(build_clock(), datetime.now)
@@ -46,7 +43,6 @@ class FakeAuth:
 
 
 class PrepareAdminTest(unittest.TestCase):
-
     def test_admin_of_env_is_created_and_reported(self):
         created = mock.Mock(email="admin@agencia.test")
         messages = []
@@ -57,7 +53,7 @@ class PrepareAdminTest(unittest.TestCase):
 
     def test_without_env_admin_an_existing_admin_is_enough(self):
         with mock.patch.multiple(config, ADMIN_EMAIL="", ADMIN_PASSWORD=""):
-            prepare_admin(FakeAuth(True), print)  # no error
+            prepare_admin(FakeAuth(True), print)
 
     def test_without_any_admin_the_program_does_not_start(self):
         with mock.patch.multiple(config, ADMIN_EMAIL="", ADMIN_PASSWORD=""):
@@ -76,7 +72,6 @@ class ServiceFactoryTest(EngineTestCase):
     def test_all_services_share_the_given_clock(self):
         services = build_services(self.db, ANA, clock=lambda: datetime(2026, 11, 25, 9, 0))
         self.assertEqual(services.catalog.today(), date(2026, 11, 25))
-        # Same rule as the console: Ana's trip of 20-27 Nov is still current that day.
         groups = services.reservations.my_reservations_grouped(ANA)
         self.assertEqual([item.reservation_id for item in groups.current], [1])
 

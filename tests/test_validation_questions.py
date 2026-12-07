@@ -1,11 +1,8 @@
-"""The ten validation questions give the expected answers on both engines."""
-
 from persistence.validation_queries import QUESTIONS, run_question
 from tests.engines import EngineTestCase
 
 
 class ValidationChecks:
-
     def setUp(self):
         super().setUp()
         self.db.load_seed_data()
@@ -30,7 +27,6 @@ class ValidationChecks:
         self.assertEqual([row[2] for row in rows], ["Ana Rojas", "Luis Rojas"])
 
     def test_q5_mini_challenge_slots(self):
-        # 3 slots: Ana 2 + Carla 1 confirmed; Pedro's request for 2 was rejected.
         self.assertEqual(self.answer(5), [(2, 3, 3, 0)])
 
     def test_q6_passengers_by_trip_status(self):
@@ -47,7 +43,6 @@ class ValidationChecks:
         self.assertEqual(reservations, {1, 4})
 
     def test_q9_people_in_period(self):
-        # Departures of 2026: January (2 people) and November (3 people).
         self.assertEqual(self.answer(9), [(5,)])
 
     def test_q10_old_price_and_itinerary(self):

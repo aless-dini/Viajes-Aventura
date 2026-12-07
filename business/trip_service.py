@@ -1,5 +1,3 @@
-"""The agency follows each trip: reservations, stage progress and passenger report (Hito 3)."""
-
 from datetime import datetime
 
 from business.catalog_service import valid_id
@@ -11,8 +9,6 @@ from domain.reservation import (CANCELLED, COMPLETED, TRIP_STATUSES, check_stage
 
 
 class TripService:
-    """Administrator use cases. Every method checks the session first (RF03)."""
-
     def __init__(self, reservation_repository, session, clock=datetime.now):
         self._repository = reservation_repository
         self._session = session
@@ -25,7 +21,6 @@ class TripService:
         return self._repository.list_all()
 
     def reservation_detail(self, reservation_id):
-        """(reservation, client name, stages) of any reservation."""
         require_admin(self._session)
         reservation = self._repository.get(valid_id(reservation_id, "número de reserva"))
         if reservation is None:
@@ -34,8 +29,6 @@ class TripService:
                 self._repository.progress(reservation.reservation_id))
 
     def record_stage(self, reservation_id, visit_order, new_status, passenger_number=None):
-        """Record that one passenger (or all, when passenger_number is None) started
-        or completed one stop. Every change keeps its date and who recorded it."""
         reservation, _, stages = self.reservation_detail(reservation_id)
         if reservation.status == CANCELLED:
             raise BusinessRuleError("La reserva está cancelada; no tiene avance que registrar.")
@@ -73,7 +66,6 @@ class TripService:
         return len(changes)
 
     def passenger_report(self, package_id=None, date_from=None, date_to=None, status=None):
-        """Passengers by package, period and trip status. Empty filters are ignored."""
         require_admin(self._session)
         package = valid_id(package_id, "id del paquete") if _filled(package_id) else None
         start = Departure.parse_date(date_from, "fecha desde") if _filled(date_from) else None

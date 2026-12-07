@@ -1,13 +1,9 @@
-"""SQL for the destinations table. Every query is parameterized (RNF03)."""
-
 from domain.destination import Destination
 
 COLUMNS = "id, name, country, description, active"
 
 
 class DestinationRepository:
-    """Stores and reads Destination objects. Knows SQL, but no business rules."""
-
     def __init__(self, database):
         self._db = database
 
@@ -35,7 +31,6 @@ class DestinationRepository:
         return self._to_entity(row) if row else None
 
     def find_by_name_and_country(self, name, country):
-        """Case-insensitive search, so 'mendoza' and 'Mendoza' are the same place."""
         with self._db.connect() as connection:
             row = connection.execute(
                 f"SELECT {COLUMNS} FROM destinations "
@@ -67,7 +62,6 @@ class DestinationRepository:
             connection.execute("DELETE FROM destinations WHERE id = ?", (destination_id,))
 
     def count_packages_using(self, destination_id):
-        """How many packages include this destination in their itinerary."""
         with self._db.connect() as connection:
             row = connection.execute(
                 "SELECT COUNT(DISTINCT package_id) FROM itinerary_stops "

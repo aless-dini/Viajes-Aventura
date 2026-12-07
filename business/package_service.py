@@ -1,5 +1,3 @@
-"""The administrator prepares the offer: packages with their route and departures (Hito 2)."""
-
 from business.catalog_service import valid_id
 from business.exceptions import BusinessRuleError, DuplicateError, NotFoundError
 from business.permissions import require_admin
@@ -8,8 +6,6 @@ from persistence.database import IntegrityViolation
 
 
 class PackageService:
-    """Every action needs an administrator session (RF03)."""
-
     def __init__(self, package_repository, destination_repository, session, today):
         self._repository = package_repository
         self._destinations = destination_repository
@@ -17,10 +13,9 @@ class PackageService:
         self._today = today
 
     def create_package(self, name, description, price, destination_ids):
-        """destination_ids: ids in visit order. Only active destinations can be used."""
         require_admin(self._session)
         ids = [valid_id(value, "id de destino") for value in destination_ids]
-        package = Package(name, description, price, ids)  # validates
+        package = Package(name, description, price, ids)
         for destination_id in package.destination_ids:
             destination = self._destinations.get_by_id(destination_id)
             if destination is None:
@@ -48,7 +43,6 @@ class PackageService:
         return package
 
     def schedule_departure(self, package_id, start_date, end_date, total_slots):
-        """A new date for an active package. It must start after today."""
         package = self.get_package(package_id)
         if not package.active:
             raise BusinessRuleError(
@@ -69,7 +63,6 @@ class PackageService:
             ) from error
 
     def retire_package(self, package_id):
-        """Stop selling the package. Its reservations and history are kept."""
         package = self.get_package(package_id)
         if not package.active:
             raise BusinessRuleError("El paquete ya está retirado.")

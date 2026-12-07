@@ -1,5 +1,3 @@
-"""Client menu: browse packages, book, follow the trip and cancel."""
-
 from domain.exceptions import ValidationError
 from domain.reservation import Reservation
 from presentation.catalog_view import browse_offers, print_offer_detail, print_offers
@@ -9,7 +7,6 @@ from presentation.trip_view import print_reservations, print_stages
 
 
 class ClientMenu(ConsoleMenu):
-
     TITLE = "Viajes Aventura · Cliente"
     EXIT_LABEL = "Cerrar sesión"
 
@@ -41,8 +38,8 @@ class ClientMenu(ConsoleMenu):
         if not print_offers(self._print, self._catalog.available_departures()):
             return
         departure_id = self._input("\nNúmero de salida a reservar: ")
-        offer = self._catalog.get_offer(departure_id)  # fails early if it does not exist
-        print_offer_detail(self._print, offer)  # what is being bought, before the passengers
+        offer = self._catalog.get_offer(departure_id)
+        print_offer_detail(self._print, offer)
         count = self._ask_passenger_count()
         passengers = []
         for number in range(1, count + 1):

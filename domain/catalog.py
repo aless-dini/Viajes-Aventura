@@ -1,5 +1,3 @@
-"""What the agency sells: a package offered on a departure date (Hito 2)."""
-
 from dataclasses import dataclass
 from datetime import date
 
@@ -13,8 +11,6 @@ class ItineraryItem:
 
 @dataclass(frozen=True)
 class DepartureOffer:
-    """One departure of a package, with its price and the slots still free."""
-
     departure_id: int
     package_id: int
     package_name: str
@@ -34,8 +30,6 @@ class DepartureOffer:
 
 @dataclass(frozen=True)
 class PackageListItem:
-    """A package as the administrator sees it."""
-
     package_id: int
     name: str
     price: int

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import departure %}
+{% block title %}Inicio · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="welcome">
+  <h1 class="display">Hola, {{ user.full_name.split()[0] }}</h1>
+  {% if user.is_admin %}
+    <p class="lead">Estas son todas las salidas programadas desde hoy, también las que ya no tienen cupos.</p>
+  {% else %}
+    <p class="lead">Estas son las salidas que todavía tienen cupos.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="trips-title">
+  <h2 id="trips-title">{% if user.is_admin %}Salidas programadas{% else %}Salidas disponibles{% endif %}</h2>
+  {% if offers %}
+    <div class="trips trips-wide">
+      {% for offer in offers %}{{ departure(offer) }}{% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">No hay salidas programadas desde hoy.</p>
+  {% endif %}
+</section>
+{% endblock %}

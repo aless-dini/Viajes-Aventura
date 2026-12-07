@@ -1,5 +1,3 @@
-"""Console menu for destination management (administrator). Only reads input and shows results."""
-
 from business.destination_service import DELETED
 from presentation.console import ConsoleMenu
 
@@ -22,7 +20,6 @@ def print_destinations(output, destinations):
 
 
 class DestinationMenu(ConsoleMenu):
-
     TITLE = "Viajes Aventura · Gestión de destinos"
     EXIT_LABEL = "Volver"
 

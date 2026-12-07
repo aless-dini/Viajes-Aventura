@@ -1,12 +1,3 @@
-"""Create the database configured in .env.
-
-    python init_db.py           create the tables if they do not exist
-    python init_db.py --seed    also load the fictitious sample data (empty database only)
-    python init_db.py --reset   DROP every table, create them again and load the sample data
-
-The sample users get the password SEED_PASSWORD from .env.
-"""
-
 import sys
 
 import config

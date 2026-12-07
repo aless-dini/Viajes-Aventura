@@ -1,5 +1,3 @@
-"""Reservation, its passengers and the read models used to show them (Hito 3)."""
-
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -14,13 +12,11 @@ CONFIRMED = "confirmed"
 CANCELLED = "cancelled"
 STATUS_NAMES = {CONFIRMED: "Confirmada", CANCELLED: "Cancelada"}
 
-# Stage of one passenger in one stop. Pending has no row in the database.
 PENDING = None
 IN_PROGRESS = "in_progress"
 COMPLETED = "completed"
 STAGE_NAMES = {PENDING: "pendiente", IN_PROGRESS: "en curso", COMPLETED: "completada"}
 
-# Trip status of a passenger, computed from the stages.
 TRIP_PENDING = "pendiente"
 TRIP_TRAVELLING = "viajando"
 TRIP_FINISHED = "finalizado"
@@ -28,11 +24,6 @@ TRIP_STATUSES = (TRIP_PENDING, TRIP_TRAVELLING, TRIP_FINISHED)
 
 
 def check_stage_change(current, new, previous_completed):
-    """Rule of the trip progress: stages only move forward and in visit order.
-
-    pending -> in progress -> completed (pending -> completed is allowed too,
-    for a short stop). A stage cannot start while an earlier stop is not completed.
-    """
     if new not in (IN_PROGRESS, COMPLETED):
         raise ValidationError("El estado de la etapa debe ser en curso o completada.")
     if current == COMPLETED:
@@ -52,15 +43,12 @@ def trip_status(completed_stages, started_stages, total_stages):
 
 
 class Passenger:
-    """A person who travels. Each passenger uses one slot."""
-
     def __init__(self, full_name, document_id):
         self.full_name = clean_text(full_name, "nombre del pasajero", 120, min_length=3)
         self.document_id = self.normalize_document(document_id)
 
     @staticmethod
     def normalize_document(value):
-        """RUT or passport: dots removed, letters in upper case (12.345.678-k -> 12345678-K)."""
         text = str(value or "").strip().upper().replace(".", "").replace(" ", "")
         if not 5 <= len(text) <= 20 or not DOCUMENT_PATTERN.match(text):
             raise ValidationError(
@@ -70,12 +58,6 @@ class Passenger:
 
 
 class Reservation:
-    """A booking of one departure for one or more passengers.
-
-    unit_price is copied from the package when booking, so the contracted
-    conditions never change afterwards.
-    """
-
     MAX_PASSENGERS = 10
 
     def __init__(self, departure_id, unit_price, passengers):
@@ -120,14 +102,11 @@ class ReservationSummary:
 
 @dataclass(frozen=True)
 class StageStatus:
-    """Where one passenger is in one stop of the itinerary, with its history:
-    when each change happened and who recorded it."""
-
     passenger_name: str
     document_id: str
     visit_order: int
     destination: str
-    status: Optional[str]  # None = pending, 'in_progress', 'completed'
+    status: Optional[str]
     started_at: Optional[datetime]
     completed_at: Optional[datetime]
     started_by: Optional[str] = None
@@ -142,8 +121,6 @@ class StageStatus:
 
 @dataclass(frozen=True)
 class PassengerReportRow:
-    """One passenger of a confirmed reservation, for the agency report."""
-
     passenger_name: str
     document_id: str
     reservation_id: int

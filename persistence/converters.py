@@ -1,5 +1,3 @@
-"""Turn engine values into Python dates: SQLite returns text, MySQL returns date objects."""
-
 from datetime import date, datetime
 
 
@@ -18,5 +16,4 @@ def to_datetime(value):
 
 
 def to_db_datetime(value):
-    """Same text format for both engines: 'YYYY-MM-DD HH:MM:SS'."""
     return None if value is None else value.strftime("%Y-%m-%d %H:%M:%S")

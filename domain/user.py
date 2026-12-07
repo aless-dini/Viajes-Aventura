@@ -1,5 +1,3 @@
-"""User account and login session (RF01, RF02, RF03, RNF08)."""
-
 import math
 import re
 from dataclasses import dataclass
@@ -17,12 +15,10 @@ ROLE_NAMES = {ADMIN: "administrador", CLIENT: "cliente"}
 
 
 class User:
-    """An account. It never holds the password itself, only its bcrypt hash."""
-
     MAX_FAILED_ATTEMPTS = 3
     LOCK_MINUTES = 5
     PASSWORD_MIN_LENGTH = 8
-    PASSWORD_MAX_BYTES = 72  # bcrypt limit
+    PASSWORD_MAX_BYTES = 72
 
     def __init__(self, full_name, email, role=CLIENT, password_hash="", user_id=None,
                  failed_attempts=0, locked_until=None):
@@ -81,7 +77,6 @@ class User:
     def locked_until(self):
         return self.__locked_until
 
-    # --- temporary lock after failed logins (RNF08) ----------------------
     def is_locked(self, now):
         return self.__locked_until is not None and now < self.__locked_until
 
@@ -99,7 +94,6 @@ class User:
         self.__failed_attempts = 0
         self.__locked_until = None
 
-    # --- rules ------------------------------------------------------------
     @staticmethod
     def normalize_email(value):
         text = str(value or "").strip().lower()
@@ -122,8 +116,6 @@ class User:
 
 @dataclass(frozen=True)
 class Session:
-    """Who is logged in. Every protected service method receives it."""
-
     user_id: int
     full_name: str
     role: str

@@ -1,5 +1,3 @@
-"""Registration, login, password hashing and temporary lock, on both engines."""
-
 import unittest
 from datetime import datetime, timedelta
 
@@ -14,8 +12,6 @@ PASSWORD = "Viajes2026"
 
 
 class FakeClock:
-    """Lets the tests move time forward without waiting."""
-
     def __init__(self):
         self.now = datetime(2026, 11, 25, 10, 0, 0)
 
@@ -27,7 +23,6 @@ class FakeClock:
 
 
 class PasswordRulesTest(unittest.TestCase):
-
     def test_weak_passwords_are_rejected(self):
         for weak in ["", "abc123", "solamenteletras", "12345678", "a1" * 40]:
             with self.subTest(password=weak):
@@ -52,7 +47,6 @@ class PasswordRulesTest(unittest.TestCase):
 
 
 class AuthChecks:
-
     def setUp(self):
         super().setUp()
         self.clock = FakeClock()
@@ -93,7 +87,6 @@ class AuthChecks:
                 self.auth.login("ana@correo.cl", "Mala12345")
         with self.assertRaises(AccountLockedError):
             self.auth.login("ana@correo.cl", "Mala12345")
-        # Even the right password is rejected while locked (RNF08).
         with self.assertRaises(AccountLockedError) as context:
             self.auth.login("ana@correo.cl", PASSWORD)
         self.assertIn("Cuenta bloqueada temporalmente", str(context.exception))
@@ -122,7 +115,6 @@ class AuthChecks:
         created = self.auth.ensure_admin("Administrador", "Admin@ViajesAventura.cl", "Clave2026x")
         self.assertEqual(created.email, "admin@viajesaventura.cl")
         self.assertTrue(self.auth.login("admin@viajesaventura.cl", "Clave2026x").is_admin)
-        # Running it again changes nothing, not even the password.
         self.assertIsNone(self.auth.ensure_admin("Administrador", "admin@viajesaventura.cl",
                                                  "Distinta2026"))
         self.assertTrue(self.auth.login("admin@viajesaventura.cl", "Clave2026x").is_admin)
@@ -131,7 +123,7 @@ class AuthChecks:
         self.db.drop_all_tables()
         self.db.init_schema()
         self.db.load_seed_data()
-        with self.assertRaises(AuthenticationError):  # placeholder hash
+        with self.assertRaises(AuthenticationError):
             self.auth.login("ana@correo.test", PASSWORD)
         self.assertEqual(self.auth.set_password_for_all(PASSWORD), 4)
         self.assertTrue(self.auth.login("admin@viajesaventura.test", PASSWORD).is_admin)

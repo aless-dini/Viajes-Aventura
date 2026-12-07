@@ -1,11 +1,3 @@
-"""The ten validation questions of Sprint 2 as parameterized SQL.
-
-The same SQL runs on SQLite and MySQL. Answers are shown by validate_db.py
-and checked by tests/test_validation_questions.py.
-"""
-
-# Passengers of confirmed reservations with their trip status:
-# no progress = pending, every stop completed = finished, otherwise travelling.
 PASSENGER_STATUS = """
     SELECT p.id AS passenger_id,
            CASE
@@ -175,7 +167,6 @@ QUESTIONS = [
 
 
 def run_question(database, question):
-    """Return (column names, rows) for one question. Dates are returned as text."""
     with database.connect() as connection:
         cursor = connection.execute(question["sql"], question["params"])
         columns = [column[0] for column in cursor.description]
@@ -184,9 +175,8 @@ def run_question(database, question):
 
 
 def _as_text(value):
-    """Make dates and decimals look the same on both engines."""
     if value is None or isinstance(value, (int, str)):
         return value
     if hasattr(value, "isoformat"):
         return value.isoformat(sep=" ") if hasattr(value, "hour") else value.isoformat()
-    return int(value)  # MySQL returns Decimal for SUM / arithmetic
+    return int(value)

@@ -1,5 +1,3 @@
-"""Whole console flows: start screen -> login -> menu of the role (SQLite)."""
-
 from datetime import datetime
 
 from business.auth_service import AuthService
@@ -35,8 +33,8 @@ class MenuFlowTest(EngineTestCase):
         self.assertIn("Sesión: Ana Rojas (cliente)", text)
         self.assertIn("Ver paquetes disponibles", text)
         self.assertNotIn("Gestionar destinos", text)
-        self.assertIn("Ruta del Vino", text)       # list of offers / my reservations
-        self.assertIn("Confirmada", text)          # my reservations
+        self.assertIn("Ruta del Vino", text)
+        self.assertIn("Confirmada", text)
         self.assertIn("Sesión cerrada. Hasta pronto, Ana Rojas.", text)
 
     def test_admin_logs_in_and_opens_destination_crud(self):
@@ -46,7 +44,7 @@ class MenuFlowTest(EngineTestCase):
         self.assertIn("Sesión: Admin Agencia (administrador)", text)
         self.assertIn("Gestionar destinos", text)
         self.assertNotIn("Reservar un paquete", text)
-        self.assertIn("Buenos Aires", text)        # active destinations listed
+        self.assertIn("Buenos Aires", text)
 
     def test_wrong_password_shows_generic_error(self):
         text = self.run_start_menu(["1", "ana@correo.test", "0"], ["Mala12345"])
@@ -72,12 +70,9 @@ class MenuFlowTest(EngineTestCase):
         self.assertIn("Reserva N° 7 confirmada. Total: $250.000.", text)
 
     def test_complete_journey_of_slide_six_survives_a_restart(self):
-        """Admin prepares the offer, Ana books for two, admin records a stage,
-        Ana sees her history. Every step is a new run of the program (restart)."""
-        before_trip = lambda: datetime(2026, 12, 3, 10, 0)  # noqa: E731
-        during_trip = lambda: datetime(2027, 1, 11, 18, 0)  # noqa: E731
+        before_trip = lambda: datetime(2026, 12, 3, 10, 0)
+        during_trip = lambda: datetime(2027, 1, 11, 18, 0)
 
-        # 01 The administrator prepares the offer: package + departure.
         text = self.run_start_menu(
             ["1", "admin@viajesaventura.test", "2",
              "1", "Capitales del Sur", "Montevideo y Buenos Aires.", "380000", "5, 2",
@@ -86,7 +81,6 @@ class MenuFlowTest(EngineTestCase):
         self.assertIn("Paquete registrado con id 4", text)
         self.assertIn("Salida 6 programada para Capitales del Sur", text)
 
-        # 02 Ana books the new departure for two passengers.
         text = self.run_start_menu(
             ["1", "ana@correo.test",
              "2", "6", "2", "Ana Rojas", "11111111-1", "Luis Rojas", "22222222-2", "s",
@@ -94,14 +88,12 @@ class MenuFlowTest(EngineTestCase):
         self.assertIn("2 pasajero(s) x $380.000 = $760.000", text)
         self.assertIn("Reserva N° 7 confirmada.", text)
 
-        # 03 During the trip the administrator records the first stage for both.
         text = self.run_start_menu(
             ["1", "admin@viajesaventura.test",
              "6", "7", "", "1", "2",
              "0", "0"], [PASSWORD], clock=during_trip)
         self.assertIn("Avance registrado para 2 pasajero(s)", text)
 
-        # 04 Ana sees her reservation and the history of the trip.
         text = self.run_start_menu(
             ["1", "ana@correo.test", "4", "7", "3", "0", "0"], [PASSWORD], clock=during_trip)
         self.assertIn("Etapa 1. Montevideo      [x] completada", text)
@@ -128,5 +120,5 @@ class MenuFlowTest(EngineTestCase):
         text = self.run_start_menu(["1", "ana@correo.test", "1", "3", "0", "0"], [PASSWORD])
         self.assertIn("     3  Ruta del Vino      05-02-2027 al 12-02-2027   $450.000  11 de 12",
                       text)
-        self.assertIn("   2. Mendoza (Argentina)", text)   # detail: itinerary with countries
+        self.assertIn("   2. Mendoza (Argentina)", text)
         self.assertNotIn("Ver detalle de una salida", text)

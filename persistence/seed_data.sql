@@ -1,16 +1,9 @@
--- Fictitious sample data (valid for SQLite and MySQL).
--- Used to answer the ten validation questions (docs/validacion_bd.md).
--- Reference date of the scenario: 2026-11-25.
--- The password hashes are placeholders: these users cannot log in.
-
 INSERT INTO users (id, full_name, email, password_hash, role) VALUES
     (1, 'Admin Agencia', 'admin@viajesaventura.test', 'seed-placeholder-no-login', 'admin'),
     (2, 'Ana Rojas', 'ana@correo.test', 'seed-placeholder-no-login', 'client'),
     (3, 'Pedro Soto', 'pedro@correo.test', 'seed-placeholder-no-login', 'client'),
     (4, 'Carla Díaz', 'carla@correo.test', 'seed-placeholder-no-login', 'client');
 
--- Valparaíso was retired after being used in "Costa y Capital".
--- Montevideo was never used in a package.
 INSERT INTO destinations (id, name, country, description, active) VALUES
     (1, 'Santiago', 'Chile', 'Capital de Chile, a los pies de la cordillera.', 1),
     (2, 'Buenos Aires', 'Argentina', 'Capital de Argentina, tango y cultura.', 1),
@@ -32,7 +25,6 @@ INSERT INTO itinerary_stops (id, package_id, destination_id, visit_order) VALUES
     (6, 3, 3, 1),
     (7, 3, 1, 2);
 
--- Departure 2 is the mini challenge: one departure with three slots.
 INSERT INTO departures (id, package_id, start_date, end_date, total_slots) VALUES
     (1, 1, '2026-01-10', '2026-01-17', 10),
     (2, 1, '2026-11-20', '2026-11-27', 3),
@@ -40,10 +32,6 @@ INSERT INTO departures (id, package_id, start_date, end_date, total_slots) VALUE
     (4, 2, '2026-03-01', '2026-03-05', 8),
     (5, 3, '2027-03-10', '2027-03-15', 6);
 
--- Mini challenge on departure 2 (3 slots):
---   reservation 1: Ana, 2 passengers  -> confirmed, 1 slot left
---   Pedro asked for 2 passengers      -> rejected (only 1 slot left), nothing stored
---   reservation 2: Carla, 1 passenger -> confirmed, 0 slots left
 INSERT INTO reservations (id, user_id, departure_id, unit_price, total_cost, status, created_at) VALUES
     (1, 2, 2, 450000, 900000, 'confirmed', '2026-10-01 10:00:00'),
     (2, 4, 2, 450000, 450000, 'confirmed', '2026-10-02 12:30:00'),
@@ -63,7 +51,6 @@ INSERT INTO passengers (id, reservation_id, full_name, document_id) VALUES
     (8, 5, 'Marta Soto', '55555555-5'),
     (9, 6, 'Carla Díaz', '33333333-3');
 
--- Finished trips (departures 1 and 4) and the trip in progress (departure 2).
 INSERT INTO stage_progress
     (id, passenger_id, itinerary_stop_id, status, started_at, completed_at, recorded_by, completed_by) VALUES
     (1, 4, 1, 'completed', '2026-01-10 08:00:00', '2026-01-12 18:00:00', 1, 1),

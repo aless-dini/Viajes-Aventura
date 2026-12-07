@@ -1,6 +1,3 @@
-"""Trip follow-up by the administrator, the client history and the Sprint 3 fix,
-on both engines. Scenario date: 2026-11-25 (trip of departure 2 is under way)."""
-
 from datetime import date, datetime
 
 from business.catalog_service import CatalogService
@@ -21,7 +18,6 @@ PEDRO = Session(3, "Pedro Soto", "client")
 
 
 class TripChecks:
-
     def setUp(self):
         super().setUp()
         self.db.load_seed_data()
@@ -35,7 +31,6 @@ class TripChecks:
         return next(stage for stage in stages
                     if stage.document_id == passenger and stage.visit_order == order)
 
-    # --- Sprint 3 fix: one person, one slot per departure --------------------
     def test_same_document_cannot_be_booked_twice_on_a_departure(self):
         self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])
         with self.assertRaises(BusinessRuleError) as context:
@@ -43,56 +38,55 @@ class TripChecks:
                                           ("Pedro Soto", "44444444-4")])
         self.assertIn("11111111-1", str(context.exception))
         offer = self.bookings._catalog.get_offer(5)
-        self.assertEqual(offer.available_slots, 5)  # nothing of the second booking stored
-        self.assertEqual(len(self.bookings.my_reservations(PEDRO)), 2)  # only the seed ones
+        self.assertEqual(offer.available_slots, 5)
+        self.assertEqual(len(self.bookings.my_reservations(PEDRO)), 2)
 
     def test_cancelled_reservation_frees_the_document(self):
         first = self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])
         self.bookings.cancel(ANA, first.reservation_id)
-        self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])  # allowed again
+        self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])
 
     def test_same_document_on_another_departure_is_allowed(self):
-        self.bookings.book(ANA, 5, [("Carla Díaz", "33333333-3")])  # seed: Carla on 2 and 3
+        self.bookings.book(ANA, 5, [("Carla Díaz", "33333333-3")])
 
-    # --- recording the progress ---------------------------------------------
     def test_complete_current_stage_for_all_passengers_keeps_date_and_person(self):
-        count = self.trips.record_stage(1, 2, COMPLETED)  # Mendoza, both passengers
+        count = self.trips.record_stage(1, 2, COMPLETED)
         self.assertEqual(count, 2)
         stage = self._stage(1, "11111111-1", 2)
         self.assertEqual(stage.status, COMPLETED)
         self.assertEqual((stage.started_at, stage.started_by),
-                         (datetime(2026, 11, 22, 19, 0), "Admin Agencia"))  # first change kept
+                         (datetime(2026, 11, 22, 19, 0), "Admin Agencia"))
         self.assertEqual((stage.completed_at, stage.completed_by), (NOW, "Admin Agencia"))
 
     def test_start_next_stage_for_one_passenger(self):
         self.trips.record_stage(1, 2, COMPLETED)
         self.trips.record_stage(1, 3, IN_PROGRESS, passenger_number=1)
         self.assertEqual(self._stage(1, "11111111-1", 3).status, IN_PROGRESS)
-        self.assertIsNone(self._stage(1, "22222222-2", 3).status)  # Luis still pending
+        self.assertIsNone(self._stage(1, "22222222-2", 3).status)
 
     def test_stages_follow_the_itinerary_order(self):
         with self.assertRaises(ValidationError) as context:
-            self.trips.record_stage(1, 3, IN_PROGRESS)  # Mendoza not completed yet
+            self.trips.record_stage(1, 3, IN_PROGRESS)
         self.assertIn("etapas anteriores", str(context.exception))
         self.assertIsNone(self._stage(1, "11111111-1", 3).status)
 
     def test_stages_never_go_back(self):
         with self.assertRaises(ValidationError):
-            self.trips.record_stage(1, 1, IN_PROGRESS)  # Santiago already completed
+            self.trips.record_stage(1, 1, IN_PROGRESS)
         with self.assertRaises(ValidationError):
-            self.trips.record_stage(1, 2, IN_PROGRESS)  # Mendoza already in progress
+            self.trips.record_stage(1, 2, IN_PROGRESS)
 
     def test_all_or_nothing_for_several_passengers(self):
         self.trips.record_stage(1, 2, COMPLETED, passenger_number=1)
         self.trips.record_stage(1, 3, IN_PROGRESS, passenger_number=1)
-        with self.assertRaises(ValidationError):  # Luis cannot start stage 3 yet
+        with self.assertRaises(ValidationError):
             self.trips.record_stage(1, 3, COMPLETED)
         self.assertEqual(self._stage(1, "11111111-1", 3).status, IN_PROGRESS)
 
     def test_future_or_cancelled_trips_cannot_get_progress(self):
-        with self.assertRaises(BusinessRuleError):  # departure 3 starts 2027-02-05
+        with self.assertRaises(BusinessRuleError):
             self.trips.record_stage(6, 1, IN_PROGRESS)
-        with self.assertRaises(BusinessRuleError):  # reservation 5 is cancelled
+        with self.assertRaises(BusinessRuleError):
             self.trips.record_stage(5, 1, IN_PROGRESS)
 
     def test_invalid_stage_and_passenger_numbers(self):
@@ -119,10 +113,9 @@ class TripChecks:
         _, stages = self.bookings.trip_progress(ANA, 1)
         mendoza = [stage for stage in stages if stage.visit_order == 2]
         self.assertEqual({stage.completed_by for stage in mendoza}, {"Admin Agencia"})
-        with self.assertRaises(NotFoundError):  # someone else's reservation
+        with self.assertRaises(NotFoundError):
             self.bookings.trip_progress(PEDRO, 1)
 
-    # --- consulting -----------------------------------------------------------
     def test_admin_lists_reservations_of_a_departure(self):
         self.assertEqual([item.reservation_id for item in self.trips.list_reservations("2")],
                          [2, 1])
@@ -132,7 +125,7 @@ class TripChecks:
         def documents(**filters):
             return [row.document_id for row in self.trips.passenger_report(**filters)]
 
-        self.assertEqual(len(documents()), 7)  # confirmed reservations only
+        self.assertEqual(len(documents()), 7)
         self.assertEqual(documents(package_id="1", date_from="01-01-2026",
                                    date_to="31-01-2026"), ["44444444-4", "55555555-5"])
         self.assertEqual(sorted(documents(status="viajando")),
@@ -171,13 +164,11 @@ class MySQLTripTest(TripChecks, EngineTestCase):
 
 
 class OldDatabaseMigrationTest(EngineTestCase):
-    """A Sprint 2 database (without completed_by) is updated when the program starts."""
-
     ENGINE = "sqlite"
 
     def test_completed_by_is_added_and_filled(self):
         self.db.load_seed_data()
-        with self.db.connect() as connection:  # back to the Sprint 2 table
+        with self.db.connect() as connection:
             connection.execute("ALTER TABLE stage_progress RENAME TO new_progress")
             connection.execute(
                 "CREATE TABLE stage_progress (id INTEGER PRIMARY KEY, passenger_id INTEGER, "
@@ -196,4 +187,4 @@ class OldDatabaseMigrationTest(EngineTestCase):
                 "FROM stage_progress WHERE completed_at IS NOT NULL"
             ).fetchone()
         self.assertEqual(tuple(rows), (11, 11))
-        self.db.init_schema()  # running it again changes nothing
+        self.db.init_schema()

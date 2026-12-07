@@ -1,11 +1,3 @@
-"""Use cases of destination management (Hito 1).
-
-Removal policy agreed by the team (option C):
-- a destination that was never used in a package is deleted;
-- a destination used in at least one package is retired (active = 0), so old
-  packages, reservations and trips keep their information.
-"""
-
 from business.catalog_service import valid_id
 from business.exceptions import DuplicateError, NotFoundError
 from business.permissions import require_admin
@@ -17,19 +9,17 @@ RETIRED = "retired"
 
 
 class DestinationService:
-    """Anyone with a session can read destinations; only the admin changes them (RF03)."""
-
     def __init__(self, repository, session=None):
         self._repository = repository
         self._session = session
 
     def create(self, name, country, description=None):
         require_admin(self._session)
-        destination = Destination(name, country, description)  # validates
+        destination = Destination(name, country, description)
         self._ensure_not_duplicated(destination)
         try:
             return self._repository.add(destination)
-        except IntegrityViolation as error:  # UNIQUE in the database, as a backup
+        except IntegrityViolation as error:
             raise DuplicateError(self._duplicate_message(destination)) from error
 
     def list_destinations(self, include_retired=False):
@@ -55,7 +45,6 @@ class DestinationService:
         return destination
 
     def remove(self, destination_id):
-        """Delete or retire according to the policy. Returns DELETED or RETIRED."""
         require_admin(self._session)
         destination = self.get(destination_id)
         if self._repository.count_packages_using(destination.id) == 0:
@@ -63,8 +52,8 @@ class DestinationService:
                 self._repository.delete(destination.id)
                 return DELETED
             except IntegrityViolation:
-                pass  # a package started using it meanwhile: retire instead
-        destination.retire()  # raises ValidationError if it was already retired
+                pass
+        destination.retire()
         self._repository.update(destination)
         return RETIRED
 

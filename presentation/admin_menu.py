@@ -1,5 +1,3 @@
-"""Administrator menu: prepare the offer, follow reservations and trips."""
-
 from domain.reservation import IN_PROGRESS, COMPLETED
 from domain.exceptions import ValidationError
 from presentation.catalog_view import browse_offers
@@ -10,7 +8,6 @@ from presentation.trip_view import print_reservations, print_stages
 
 
 class AdminMenu(ConsoleMenu):
-
     TITLE = "Viajes Aventura · Administración"
     EXIT_LABEL = "Cerrar sesión"
 

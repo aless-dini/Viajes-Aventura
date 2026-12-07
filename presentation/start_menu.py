@@ -1,5 +1,3 @@
-"""First screen: log in or register. After login it opens the menu of the user's role."""
-
 from datetime import datetime
 
 from business.service_factory import build_services
@@ -9,7 +7,6 @@ from presentation.console import ConsoleMenu
 
 
 class StartMenu(ConsoleMenu):
-
     TITLE = "Bienvenido a Viajes Aventura"
     EXIT_LABEL = "Salir"
 
@@ -43,7 +40,6 @@ class StartMenu(ConsoleMenu):
         self._print(f"Cuenta creada para {user.email}. Ya puedes iniciar sesión.")
 
     def menu_for(self, session):
-        """Build the menu of the role, with services that know who is logged in."""
         services = build_services(self._db, session, self._clock)
         settings = self._submenu_settings()
         if session.is_admin:

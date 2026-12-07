@@ -1,31 +1,29 @@
-"""Business rule errors. Messages are shown to the user."""
-
 from domain.exceptions import ViajesAventuraError
 
 
 class NotFoundError(ViajesAventuraError):
-    """The requested record does not exist."""
+    pass
 
 
 class DuplicateError(ViajesAventuraError):
-    """The record already exists."""
+    pass
 
 
 class PermissionDeniedError(ViajesAventuraError):
-    """The logged user cannot do this action (RF03)."""
+    pass
 
 
 class AuthenticationError(ViajesAventuraError):
-    """Wrong email or password. The message never says which one failed."""
+    pass
 
 
 class AccountLockedError(AuthenticationError):
-    """Too many failed logins: the account is locked for a while (RNF08)."""
+    pass
 
 
 class BusinessRuleError(ViajesAventuraError):
-    """The action breaks a rule of the agency."""
+    pass
 
 
 class NoSlotsError(BusinessRuleError):
-    """The departure does not have enough free slots."""
+    pass

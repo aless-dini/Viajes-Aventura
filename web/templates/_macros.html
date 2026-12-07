@@ -1,0 +1,36 @@
+{% macro route(itinerary) -%}
+<ol class="route" aria-label="Itinerario">
+  {%- for stop in itinerary %}
+  <li class="route-stop">
+    <span class="route-dot" aria-hidden="true"></span>
+    <span class="route-place">{{ stop.destination }}</span>
+    <span class="route-country">{{ stop.country }}</span>
+  </li>
+  {%- endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro departure(offer) -%}
+<article class="trip">
+  <h3 class="trip-name">{{ offer.package_name }}</h3>
+  {{ route(offer.itinerary) }}
+  <dl class="trip-facts">
+    <div><dt>Sale</dt><dd>{{ offer.start_date|fecha }}</dd></div>
+    <div><dt>Vuelve</dt><dd>{{ offer.end_date|fecha }}</dd></div>
+    <div><dt>Por persona</dt><dd>{{ offer.price|clp }}</dd></div>
+    <div>
+      <dt>Cupos libres</dt>
+      <dd>{% if offer.available_slots > 0 %}{{ offer.available_slots }} de {{ offer.total_slots }}{% else %}Sin cupos{% endif %}</dd>
+    </div>
+  </dl>
+</article>
+{%- endmacro %}
+
+{% macro field(f, hint=None, autocomplete=None) -%}
+<div class="field">
+  {{ f.label(class_="field-label") }}
+  {% set described = f.id ~ '-hint' if hint else None %}
+  {{ f(class_="field-input", autocomplete=autocomplete, **({'aria-describedby': described} if described else {})) }}
+  {% if hint %}<p class="field-hint" id="{{ described }}">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}

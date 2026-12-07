@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Viajes Aventura{% endblock %}
+{% block content %}
+<section class="problem">
+  <h1 class="display display-small">{{ title }}</h1>
+  <p class="lead">{{ text }}</p>
+  <p><a class="button" href="{{ url_for('auth.home') }}">Volver al inicio</a></p>
+</section>
+{% endblock %}

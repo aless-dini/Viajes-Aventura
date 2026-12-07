@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Viajes Aventura{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="bar">
+    <div class="page bar-inner">
+      <a class="wordmark" href="{{ url_for('auth.home') }}">Viajes Aventura</a>
+      {% if user %}
+        <nav class="bar-nav" aria-label="Principal">
+          <a href="{{ url_for('auth.home') }}"
+             {% if request.endpoint == 'auth.home' %}aria-current="page"{% endif %}>Inicio</a>
+          {% block nav_links %}{% endblock %}
+        </nav>
+        <div class="bar-user">
+          <span class="bar-name">{{ user.full_name }}{% if user.role_name|lower not in user.full_name|lower %} <span class="bar-role">{{ user.role_name }}</span>{% endif %}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            {{ logout_form.csrf_token }}
+            <button class="button button-quiet" type="submit">Cerrar sesión</button>
+          </form>
+        </div>
+      {% else %}
+        <nav class="bar-nav" aria-label="Cuenta">
+          <a href="{{ url_for('auth.login') }}"
+             {% if request.endpoint == 'auth.login' %}aria-current="page"{% endif %}>Iniciar sesión</a>
+          <a href="{{ url_for('auth.register') }}"
+             {% if request.endpoint == 'auth.register' %}aria-current="page"{% endif %}>Crear cuenta</a>
+        </nav>
+      {% endif %}
+    </div>
+  </header>
+
+  <main id="contenido" class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <div class="page">
+      <p class="foot-name">Viajes Aventura</p>
+      <p class="foot-text">Paquetes que recorren varios destinos en el orden de su itinerario.</p>
+    </div>
+  </footer>
+</body>
+</html>

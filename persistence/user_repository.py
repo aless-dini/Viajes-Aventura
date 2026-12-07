@@ -1,5 +1,3 @@
-"""SQL for the users table. Every query is parameterized (RNF03)."""
-
 from domain.user import ADMIN, User
 from persistence.converters import to_datetime, to_db_datetime
 
@@ -7,7 +5,6 @@ COLUMNS = "id, full_name, email, password_hash, role, failed_attempts, locked_un
 
 
 class UserRepository:
-
     def __init__(self, database):
         self._db = database
 

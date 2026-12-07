@@ -1,5 +1,3 @@
-"""SQL for reservations, passengers and trip progress (Hito 3)."""
-
 from domain.reservation import (CANCELLED, COMPLETED, CONFIRMED, IN_PROGRESS,
                                 PassengerReportRow, ReservationSummary, StageStatus, trip_status)
 from persistence.converters import to_date, to_datetime, to_db_datetime
@@ -17,19 +15,10 @@ SUMMARY_SELECT = """
 
 
 class ReservationRepository:
-
     def __init__(self, database):
         self._db = database
 
     def create(self, user_id, reservation):
-        """Store the reservation and its passengers in one transaction.
-
-        The departure is locked while the free slots and the passengers already
-        booked are checked, so the checks and the insert cannot be split by
-        another booking.
-        Returns (reservation_id, free_slots, repeated_documents). reservation_id
-        is None when the booking breaks a rule, and then nothing is stored.
-        """
         documents = [passenger.document_id for passenger in reservation.passengers]
         with self._db.connect() as connection:
             connection.lock_for_update("departures", reservation.departure_id)
@@ -38,7 +27,6 @@ class ReservationRepository:
                 (reservation.departure_id,),
             ).fetchone()
             available = int(row[0]) if row else 0
-            # A person can travel only once on the same departure (Sprint 3 fix).
             placeholders = ", ".join("?" for _ in documents)
             repeated = [found for (found,) in connection.execute(
                 "SELECT p.document_id FROM passengers p "
@@ -80,7 +68,6 @@ class ReservationRepository:
         return [self._to_summary(row) for row in rows]
 
     def list_all(self, departure_id=None):
-        """Every reservation (administrator), optionally of one departure."""
         sql, params = SUMMARY_SELECT, ()
         if departure_id is not None:
             sql, params = sql + " WHERE r.departure_id = ?", (departure_id,)
@@ -105,8 +92,6 @@ class ReservationRepository:
             )
 
     def progress(self, reservation_id):
-        """Every passenger of the reservation crossed with every stop of the itinerary,
-        with the date and the person of each recorded change."""
         with self._db.connect() as connection:
             rows = connection.execute(
                 "SELECT p.full_name, p.document_id, s.visit_order, ds.name, "
@@ -133,10 +118,6 @@ class ReservationRepository:
         ]
 
     def record_stages(self, changes, now, user_id):
-        """Store several stage changes at once (all or nothing).
-
-        Each change is (passenger_id, stop_id, current_status, new_status).
-        """
         moment = to_db_datetime(now)
         with self._db.connect() as connection:
             for passenger_id, stop_id, current, new in changes:
@@ -155,15 +136,10 @@ class ReservationRepository:
                         "WHERE passenger_id = ? AND itinerary_stop_id = ? AND status = ?",
                         (COMPLETED, moment, user_id, passenger_id, stop_id, IN_PROGRESS),
                     )
-                    if cursor.rowcount != 1:  # someone changed it meanwhile
+                    if cursor.rowcount != 1:
                         raise IntegrityViolation("La etapa cambió mientras se registraba.")
 
     def passenger_report(self, package_id=None, date_from=None, date_to=None):
-        """Passengers of confirmed reservations, with the counts that give their trip status.
-
-        The period keeps every trip that overlaps it. Filters are fixed SQL pieces;
-        the values always go as parameters.
-        """
         conditions, params = ["r.status = ?"], [CONFIRMED]
         if package_id is not None:
             conditions.append("d.package_id = ?")
