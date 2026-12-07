@@ -1,8 +1,8 @@
-# Requerimientos – Viajes Aventura (v3)
+# Requerimientos – Viajes Aventura (v4)
 
-Proyecto ES4 · TI3021 Programación Orientada a Objeto Seguro · Sprint 3 (integración)
+Proyecto ES4 · TI3021 Programación Orientada a Objeto Seguro · Sprint 4 (interfaz web)
 
-**Cambios de v3:** RF09, RF11, RF12, RF13 y RF16 ajustados a lo implementado; se agrega RF18. El detalle está en "Cambios respecto de v2", al final.
+**Cambios de v4:** RF13 incluye la edición de paquetes; RNF10 y RNF11 quedan implementados con la interfaz web. El detalle está en "Cambios respecto de v3", al final.
 
 Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una forma de comprobarlo).
 
@@ -24,7 +24,7 @@ Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una
 | RF10 | Consultar disponibilidad | El sistema debe mostrar las salidas con fecha de inicio futura, su precio y sus cupos disponibles. | Alta | Los cupos disponibles se calculan como cupos totales menos pasajeros de reservas confirmadas; una salida sin cupos o ya iniciada no aparece como disponible. |
 | RF11 | Reservar salida | Un cliente con sesión iniciada debe poder reservar una salida para uno o varios pasajeros (nombre y documento). | Alta | La reserva guarda el precio contratado y sus pasajeros; si los cupos no alcanzan se muestra "No hay cupos suficientes" y no se guarda nada. Un mismo documento no puede tener dos reservas confirmadas en la misma salida. |
 | RF12 | Consultar reservas e historial | El cliente debe poder ver sus reservas y el historial de cada viaje. | Alta | El cliente ve solo sus reservas, separadas en vigentes e historial, con paquete, fechas, personas, costo y estado; en cada reserva ve el avance de sus pasajeros con la fecha y el responsable de cada cambio. |
-| RF13 | Retirar y reactivar paquete | El administrador debe poder dejar de vender un paquete y volver a ofrecerlo. El precio y el itinerario no se modifican, porque los paquetes no cambian de precio y las reservas dependen del recorrido. | Media | Un paquete retirado no aparece en la oferta ni acepta salidas nuevas; sus reservas y su historial se conservan. |
+| RF13 | Modificar, retirar y reactivar paquete | El administrador debe poder editar el nombre, la descripción, el precio y el itinerario de un paquete, dejar de venderlo y volver a ofrecerlo. El itinerario no se puede cambiar si el paquete ya tiene reservas, y cada reserva conserva el precio con que se hizo. | Media | Editar un paquete con reservas mantiene su itinerario y el total de esas reservas; un paquete retirado no aparece en la oferta ni acepta salidas nuevas, y sus reservas se conservan. |
 | RF14 | Cancelar reserva | El cliente debe poder cancelar una reserva propia. | Baja | La reserva queda "cancelada" (no se borra) y sus pasajeros dejan de ocupar cupos. |
 | RF15 | Cerrar sesión | El usuario debe poder terminar su sesión. | Baja | Tras cerrar sesión, una opción protegida pide iniciar sesión de nuevo. |
 | RF16 | Registrar avance del viaje | El administrador debe registrar, para un pasajero o para todos los de una reserva, el inicio y el término de cada etapa del itinerario. | Media | Cada cambio guarda su fecha y el administrador que lo registró (inicio y término por separado). Las etapas solo avanzan (pendiente → en curso → completada) y en el orden del itinerario; no se registra avance en reservas canceladas ni antes de que empiece el viaje. |
@@ -44,8 +44,8 @@ Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una
 | RNF07 | Arquitectura por capas | Mantenibilidad | El código se separa en presentación, lógica de negocio y persistencia, con POO y PEP 8. | Media | La conexión a la base de datos solo existe en la capa de persistencia. |
 | RNF08 | Bloqueo por intentos fallidos | Seguridad | Tras 3 intentos fallidos de inicio de sesión la cuenta se bloquea 5 minutos. | Media | El cuarto intento dentro del plazo muestra "Cuenta bloqueada temporalmente". |
 | RNF09 | Credenciales fuera del código | Seguridad | La configuración y las credenciales están en un `.env` local que no se versiona; se versiona `.env.example`. | Alta | El repositorio no contiene `.env` ni contraseñas escritas en el código. |
-| RNF10 | Interfaz gráfica | Usabilidad | El sistema ofrece una interfaz gráfica que reutiliza las capas del proyecto (Desafío Experto). | Media | Las mismas funciones de negocio se usan desde la interfaz sin duplicar lógica. |
-| RNF11 | Formularios y sesiones seguros | Seguridad | Si la interfaz es web, los formularios tienen protección CSRF y la sesión se firma con una clave secreta. | Media | Un formulario enviado sin token CSRF es rechazado. |
+| RNF10 | Interfaz gráfica | Usabilidad | El sistema ofrece una interfaz gráfica que reutiliza las capas del proyecto (Desafío Experto). | Media | Las mismas funciones de negocio se usan desde la interfaz sin duplicar lógica. **Implementado** en el Sprint 4: la web (`web/`) llama a los mismos servicios que la consola. |
+| RNF11 | Formularios y sesiones seguros | Seguridad | Si la interfaz es web, los formularios tienen protección CSRF y la sesión se firma con una clave secreta. | Media | Un formulario enviado sin token CSRF es rechazado. **Implementado** en el Sprint 4: Flask-WTF y `FLASK_SECRET_KEY`; prueba `test_post_without_csrf_token_is_rejected`. |
 
 ## Supuestos de esta versión
 
@@ -55,6 +55,14 @@ Cada requerimiento tiene identificador, prioridad y criterio de aceptación (una
 - El administrador se crea desde `.env` al iniciar el programa, porque el registro público solo crea clientes.
 - Un paquete tiene al menos dos destinos y no repite destinos en su itinerario.
 - Los montos se guardan en pesos chilenos enteros, sin decimales.
+
+## Cambios respecto de v3
+
+| Requerimiento | Cambio | Motivo |
+|---|---|---|
+| RF13 | "Retirar y reactivar" pasa a "modificar, retirar y reactivar". | Se pidió el CRUD completo de paquetes. El historial se protege igual: el itinerario se bloquea si hay reservas y cada reserva guarda su precio. |
+| RNF10 | Implementado. | Interfaz web con Flask sobre las mismas capas de negocio y persistencia. |
+| RNF11 | Implementado. | Formularios con token CSRF y cookie de sesión firmada con `FLASK_SECRET_KEY`. |
 
 ## Cambios respecto de v2
 

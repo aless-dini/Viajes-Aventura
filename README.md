@@ -7,6 +7,8 @@ Proyecto ES4 · TI3021 Programación Orientada a Objeto Seguro.
 
 **Sprint 3 (integración):** el **administrador** gestiona destinos, prepara paquetes con sus salidas, consulta reservas, registra el avance del viaje y revisa pasajeros por paquete, período y estado; el **cliente** se registra, reserva para sus pasajeros y consulta sus reservas y el historial de su viaje.
 
+**Sprint 4 (Desafío Experto):** interfaz web con Flask que usa los mismos servicios que la consola, con formularios protegidos contra CSRF y sesión firmada (RNF10 y RNF11).
+
 ## Estructura por capas
 
 ```
@@ -48,9 +50,19 @@ Viajes-Aventura/
 │   ├── schema_mysql.sql          # Modelo físico v2 para MySQL 8
 │   ├── seed_data.sql             # Datos ficticios (ambos motores)
 │   └── validation_queries.py     # Las diez preguntas de validación
+├── web/                          # Presentación web (Flask): usa los mismos servicios
+│   ├── __init__.py               # create_app: configuración, CSRF, cabeceras y errores
+│   ├── auth.py                   # Login, registro, cierre de sesión y decoradores por rol
+│   ├── client.py                 # Pantallas del cliente
+│   ├── admin.py                  # Pantallas del administrador
+│   ├── forms.py                  # Formularios Flask-WTF
+│   ├── photos.py                 # Fotos de los destinos y sus créditos
+│   ├── templates/                # Plantillas Jinja2
+│   └── static/                   # CSS, JavaScript e imágenes locales
 ├── tests/                        # Pruebas automáticas (ambos motores)
 ├── docs/                         # Requerimientos, modelos y validación
-├── main.py                       # Programa: inicio de sesión y menú según el rol
+├── main.py                       # Programa de consola: inicio de sesión y menú según el rol
+├── run_web.py                    # Programa web: http://127.0.0.1:5000
 ├── startup.py                    # Arranque común: reloj, base, tablas y administrador
 ├── init_db.py                    # Crea la base y carga los datos de ejemplo
 ├── validate_db.py                # Responde las diez preguntas
@@ -69,7 +81,7 @@ Requisitos: Python 3.10 o superior. Para MySQL: MySQL Server 8.0.16 o superior.
 2. Crear y activar un entorno virtual:
    - Windows: `python -m venv .venv` y luego `.venv\Scripts\activate`
    - macOS / Linux: `python3 -m venv .venv` y luego `source .venv/bin/activate`
-3. Instalar las dependencias: `pip install -r requirements.txt` (`bcrypt`, `python-dotenv` y `mysql-connector-python`).
+3. Instalar las dependencias: `pip install -r requirements.txt` (`bcrypt`, `python-dotenv`, `mysql-connector-python`, `Flask` y `Flask-WTF`).
 4. Copiar la configuración de ejemplo y completarla:
    - Windows: `copy .env.example .env`
    - macOS / Linux: `cp .env.example .env`
@@ -210,6 +222,43 @@ Con los datos de ejemplo (`python init_db.py --reset`):
 
 El mismo recorrido está automatizado en `tests/test_menus.py` → `test_complete_journey_of_slide_six_survives_a_restart`. Los casos probados, con resultado esperado, observado y corrección, están en [docs/registro_pruebas.md](docs/registro_pruebas.md).
 
+## Usar la versión web
+
+La web usa la misma base, las mismas cuentas y las mismas reglas que la consola.
+
+1. Generar una clave secreta y pegarla en `.env` como `FLASK_SECRET_KEY`:
+
+   ```
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+   ```
+   FLASK_SECRET_KEY=la_clave_generada
+   ```
+
+   La clave firma la cookie de sesión. Si falta, la web no arranca y explica cómo generarla. No se comparte ni se sube al repositorio.
+2. Iniciar el servidor:
+
+   ```
+   python run_web.py
+   ```
+3. Abrir **http://127.0.0.1:5000** en el navegador. Para detenerlo: Ctrl + C.
+
+El servidor escucha solo en el propio computador (`127.0.0.1`) y sin modo de depuración.
+
+**Cliente:** Inicio, Paquetes (cada salida con su ruta, fechas, precio y cupos), reserva en dos pasos (primero revisa pasajeros y total, después confirma), Mis reservas con el avance de cada pasajero y cancelación, y Destinos.
+
+**Administrador:** Salidas, Paquetes (crear, editar, retirar, reactivar y programar salidas), Destinos (crear, editar, eliminar o retirar y reactivar), Reservas con registro del avance, e Informe de pasajeros por paquete, período y estado.
+
+**Seguridad de la web:**
+- Todo cambio de datos se hace por POST con token CSRF; un formulario sin token se rechaza (RNF11).
+- La sesión guarda solo el id del usuario, en una cookie firmada `HttpOnly` y `SameSite=Lax` que vence a los 30 minutos.
+- Los permisos se comprueban en los servicios: un cliente recibe 403 en las páginas del administrador y una reserva ajena responde 404.
+- Jinja escapa todo el texto ingresado por usuarios; no se usa `|safe`.
+- Cabeceras `Content-Security-Policy`, `X-Frame-Options` y `X-Content-Type-Options`; CSS, JavaScript e imágenes son archivos locales.
+- Si la base no está disponible se muestra una página 503 en español, sin detalles técnicos.
+
+Las fotos de los destinos son de Wikimedia Commons; los autores y licencias aparecen en el pie de cada página.
+
 ## Validar el diseño de la base de datos
 
 ```
@@ -237,7 +286,7 @@ python -m unittest -v
 
   Sin esa variable, las pruebas de MySQL aparecen como `skipped`.
 
-Resultado esperado con ambos motores: `Ran 216 tests` y `OK`. Las pruebas comprueban:
+Resultado esperado con ambos motores: `Ran 304 tests` y `OK`. Las pruebas comprueban:
 
 - conexión, creación de las 8 tablas, claves foráneas, `CHECK`, `UNIQUE` y `rollback`;
 - consultas parametrizadas: `' OR '1'='1` no encuentra filas y un valor malicioso se guarda como texto;
@@ -251,16 +300,17 @@ Resultado esperado con ambos motores: `Ran 216 tests` y `OK`. Las pruebas compru
 - una persona no puede ocupar dos cupos de la misma salida;
 - paquetes y salidas del administrador, registro de avance con fecha y responsable, etapas en orden, informe de pasajeros;
 - el recorrido completo administrador → cliente → administrador → cliente con reinicio entre cada paso;
+- la web: CSRF, cookies y cabeceras, 403 para el cliente en páginas del administrador, reservas ajenas, texto escapado, redirecciones solo internas, reserva y cancelación, CRUD del administrador, avance, informe y página 503;
 - la actualización automática de una base creada en el Sprint 2;
 - las diez respuestas de validación con los datos de ejemplo.
 
 ## Documentación
 
 - [Requerimientos v3](docs/requerimientos.md)
-- [Diseño integrado: BPMN, casos de uso, clases, arquitectura y revisión con IA](docs/diseno_integrado.md)
+- [Diseño integrado en draw.io: BPMN, casos de uso, clases, servicios y arquitectura](docs/diagramas/diseno_integrado.drawio)
 - [Modelo físico v2](docs/modelo_fisico_v2.md)
 - [Validación de la BD: las diez preguntas y el mini desafío](docs/validacion_bd.md)
-- [Registro de pruebas y correcciones (Sprint 3)](docs/registro_pruebas.md)
+- [Registro de pruebas y correcciones (Sprints 3 y 4)](docs/registro_pruebas.md)
 - [Plan del Sprint 4: interfaz web con Flask](docs/plan_web.md)
 - [Informe técnico (borrador)](docs/informe_tecnico.md)
 - [Uso de herramientas de IA](docs/uso_IA.md)
