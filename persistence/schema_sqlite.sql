@@ -1,8 +1,3 @@
--- Physical model v2 for SQLite (Viajes Aventura)
--- Amounts are stored as whole Chilean pesos (INTEGER).
--- Dates are stored as ISO text: 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS'.
--- Booleans are stored as INTEGER 0 / 1.
-
 CREATE TABLE IF NOT EXISTS users (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name       TEXT    NOT NULL,
@@ -15,8 +10,6 @@ CREATE TABLE IF NOT EXISTS users (
     created_at      TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Master table. A destination is never sold alone and has no price.
--- A destination used in a package is retired (active = 0), never deleted.
 CREATE TABLE IF NOT EXISTS destinations (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT    NOT NULL,
@@ -27,7 +20,6 @@ CREATE TABLE IF NOT EXISTS destinations (
     UNIQUE (name, country)
 );
 
--- A package has a fixed price per person that does not change.
 CREATE TABLE IF NOT EXISTS packages (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT    NOT NULL UNIQUE,
@@ -37,7 +29,6 @@ CREATE TABLE IF NOT EXISTS packages (
     created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Itinerary: which destinations a package visits and in what order.
 CREATE TABLE IF NOT EXISTS itinerary_stops (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     package_id     INTEGER NOT NULL,
@@ -48,7 +39,6 @@ CREATE TABLE IF NOT EXISTS itinerary_stops (
     FOREIGN KEY (destination_id) REFERENCES destinations (id) ON DELETE RESTRICT
 );
 
--- A departure is one date on which a package is offered, with its own slots.
 CREATE TABLE IF NOT EXISTS departures (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     package_id  INTEGER NOT NULL,
@@ -60,7 +50,6 @@ CREATE TABLE IF NOT EXISTS departures (
     FOREIGN KEY (package_id) REFERENCES packages (id) ON DELETE RESTRICT
 );
 
--- unit_price keeps the price agreed when booking (contracted conditions).
 CREATE TABLE IF NOT EXISTS reservations (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id      INTEGER NOT NULL,
@@ -74,7 +63,6 @@ CREATE TABLE IF NOT EXISTS reservations (
     FOREIGN KEY (departure_id) REFERENCES departures (id) ON DELETE RESTRICT
 );
 
--- The people who travel in a reservation. Each one uses one slot.
 CREATE TABLE IF NOT EXISTS passengers (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     reservation_id INTEGER NOT NULL,
@@ -84,10 +72,6 @@ CREATE TABLE IF NOT EXISTS passengers (
     FOREIGN KEY (reservation_id) REFERENCES reservations (id) ON DELETE RESTRICT
 );
 
--- Progress of one passenger through one itinerary stop.
--- No row = stage not started yet (pending).
--- Each change keeps its date and who recorded it:
--- started_at + recorded_by (start) and completed_at + completed_by (end).
 CREATE TABLE IF NOT EXISTS stage_progress (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     passenger_id      INTEGER NOT NULL,

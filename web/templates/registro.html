@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Crear cuenta · Viajes Aventura{% endblock %}
+{% block content %}
+<div class="entry entry-single">
+  <section class="entry-intro">
+    <h1 class="display">Crea tu cuenta</h1>
+    <p class="lead">Con tu cuenta de cliente reservas salidas para ti y tus acompañantes, y sigues cada etapa del viaje.</p>
+  </section>
+
+  <section class="entry-form panel" aria-labelledby="register-title">
+    <h2 id="register-title">Tus datos</h2>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+      {{ form.csrf_token }}
+      {{ field(form.full_name, autocomplete="name") }}
+      {{ field(form.email, autocomplete="email") }}
+      {{ field(form.password, hint="Al menos 8 caracteres, con letras y números.", autocomplete="new-password") }}
+      {{ field(form.password_confirmation, autocomplete="new-password") }}
+      <button class="button" type="submit">Crear cuenta</button>
+    </form>
+    <p class="aside">¿Ya tienes cuenta? <a href="{{ url_for('auth.login') }}">Inicia sesión</a>.</p>
+  </section>
+</div>
+{% endblock %}

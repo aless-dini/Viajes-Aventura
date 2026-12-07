@@ -1,5 +1,3 @@
-"""Package and departure entities (Hito 2: packages with destinations and dates)."""
-
 from datetime import date
 
 from domain.exceptions import ValidationError
@@ -7,16 +5,10 @@ from domain.validation import clean_text
 
 
 class Package:
-    """A route of destinations in a fixed order, sold at a fixed price per person.
-
-    The price never changes after the package is created (business rule), so
-    it has no setter. A package is never deleted: it is retired (active = False).
-    """
-
     NAME_MAX = 80
     DESCRIPTION_MAX = 500
     PRICE_MAX = 50_000_000
-    MIN_STOPS = 2  # RF08: a package is a route, at least two destinations
+    MIN_STOPS = 2
     MAX_STOPS = 10
 
     def __init__(self, name, description, price, destination_ids, active=True, package_id=None):
@@ -50,7 +42,6 @@ class Package:
 
     @property
     def destination_ids(self):
-        """Destinations in visit order (the first one is visited first)."""
         return tuple(self.__destination_ids)
 
     @property
@@ -91,8 +82,6 @@ class Package:
 
 
 class Departure:
-    """One date on which a package is offered, with its own slots."""
-
     MAX_SLOTS = 60
     MAX_DAYS = 60
 
@@ -113,7 +102,6 @@ class Departure:
 
     @staticmethod
     def parse_date(value, field):
-        """Accept a date or text as DD-MM-AAAA (as shown on screen) or AAAA-MM-DD."""
         if isinstance(value, date):
             return value
         text = str(value or "").strip()

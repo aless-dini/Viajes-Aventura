@@ -1,5 +1,3 @@
-"""Entry point: log in and use the menu of your role, with the engine chosen in .env."""
-
 import config
 from domain.exceptions import ViajesAventuraError
 from persistence.database import DatabaseError

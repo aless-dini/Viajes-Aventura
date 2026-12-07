@@ -1,9 +1,3 @@
-"""Shared start of the program, used by the console (main.py) and the web.
-
-It reads .env through config, opens the database, creates or updates the tables
-and makes sure there is an administrator.
-"""
-
 from collections import namedtuple
 from datetime import date, datetime
 
@@ -18,7 +12,6 @@ NO_ADMIN = "No existe un administrador. Define ADMIN_EMAIL y ADMIN_PASSWORD en e
 
 
 def build_clock():
-    """Real clock, or the demonstration date of APP_TODAY with the current time."""
     if not config.APP_TODAY:
         return datetime.now
     try:
@@ -31,10 +24,6 @@ def build_clock():
 
 
 def prepare_admin(auth, output=print):
-    """Create the administrator of the .env file if that account does not exist yet.
-
-    Raises ViajesAventuraError when there is no administrator at all.
-    """
     if config.ADMIN_EMAIL and config.ADMIN_PASSWORD:
         admin = auth.ensure_admin("Administrador", config.ADMIN_EMAIL, config.ADMIN_PASSWORD)
         if admin is not None:
@@ -45,10 +34,6 @@ def prepare_admin(auth, output=print):
 
 
 def start_application(output=print):
-    """Everything both interfaces need before the first screen.
-
-    Raises DatabaseError or ViajesAventuraError with a message in Spanish.
-    """
     clock = build_clock()
     database = create_database()
     database.init_schema()

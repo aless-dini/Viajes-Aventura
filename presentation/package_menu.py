@@ -1,5 +1,3 @@
-"""Administrator submenu: prepare packages with their route and departures."""
-
 from presentation.console import ConsoleMenu, money
 from presentation.destination_menu import print_destinations
 
@@ -16,7 +14,6 @@ def print_packages(output, packages):
 
 
 class PackageMenu(ConsoleMenu):
-
     TITLE = "Viajes Aventura · Paquetes y salidas"
 
     def __init__(self, packages, destinations, **console):
@@ -54,7 +51,7 @@ class PackageMenu(ConsoleMenu):
         print_packages(self._print, [item for item in self._packages.list_packages()
                                      if item.active])
         package_id = self._input("\nId del paquete: ")
-        package = self._packages.get_package(package_id)  # fails early
+        package = self._packages.get_package(package_id)
         start = self._input("Fecha de inicio (DD-MM-AAAA): ")
         end = self._input("Fecha de término (DD-MM-AAAA): ")
         slots = self._input("Cupos totales: ")

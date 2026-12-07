@@ -1,8 +1,3 @@
-"""Connection, schema and security checks, repeated for SQLite and MySQL.
-
-Run from the project folder with:  python -m unittest -v
-"""
-
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,8 +19,6 @@ EXPECTED_TABLES = [
 
 
 class ConnectionChecks:
-    """Tests shared by both engines."""
-
     def test_connection_opens(self):
         with self.db.connect() as connection:
             result = connection.execute("SELECT 1").fetchone()
@@ -35,11 +28,10 @@ class ConnectionChecks:
         self.assertEqual(sorted(self.db.list_tables()), EXPECTED_TABLES)
 
     def test_schema_can_run_twice(self):
-        self.db.init_schema()  # CREATE TABLE IF NOT EXISTS
+        self.db.init_schema()
         self.assertEqual(sorted(self.db.list_tables()), EXPECTED_TABLES)
 
     def test_foreign_keys_are_enforced(self):
-        # A stop pointing to a package and destination that do not exist must fail.
         with self.assertRaises(IntegrityViolation):
             with self.db.connect() as connection:
                 connection.execute(
@@ -74,7 +66,6 @@ class ConnectionChecks:
         self.assertEqual(count, 0)
 
     def test_parameters_are_not_executed_as_sql(self):
-        # A malicious value is stored exactly as plain text, not run as SQL (RNF03).
         malicious = "x'); DROP TABLE users; --"
         with self.db.connect() as connection:
             connection.execute(
@@ -86,7 +77,6 @@ class ConnectionChecks:
         self.assertIn("users", self.db.list_tables())
 
     def test_injection_in_where_matches_nothing(self):
-        # The classic login attack must not match any row (RNF03).
         with self.db.connect() as connection:
             connection.execute(
                 "INSERT INTO destinations (name, country) VALUES (?, ?)",
@@ -99,7 +89,6 @@ class ConnectionChecks:
         self.assertEqual(rows, [])
 
     def test_engine_errors_become_database_error(self):
-        # Engine errors never leave the persistence layer (RNF04, RNF05).
         with self.assertRaises(DatabaseError):
             with self.db.connect() as connection:
                 connection.execute("SELECT * FROM missing_table")
@@ -130,7 +119,6 @@ class MySQLConnectionTest(ConnectionChecks, EngineTestCase):
 
 
 class DatabaseSetupTest(unittest.TestCase):
-
     def test_unsupported_engine_is_rejected(self):
         with self.assertRaises(DatabaseError):
             Database("oracle", "unused.db")
@@ -149,7 +137,6 @@ class DatabaseSetupTest(unittest.TestCase):
 
 
 class ConfigTest(unittest.TestCase):
-
     def test_relative_path_is_taken_from_project_root(self):
         expected = Path(config.__file__).resolve().parent / "data.db"
         self.assertEqual(config.resolve_path("data.db"), str(expected))

@@ -1,5 +1,3 @@
-"""Booking and following a trip (RF11, RF12, RF14 and Hito 3)."""
-
 from collections import namedtuple
 
 from business.catalog_service import valid_id
@@ -11,16 +9,11 @@ ReservationGroups = namedtuple("ReservationGroups", "current history")
 
 
 class ReservationService:
-
     def __init__(self, reservation_repository, catalog_service):
         self._repository = reservation_repository
         self._catalog = catalog_service
 
     def prepare(self, session, departure_id, passengers):
-        """Validate a booking without storing it, so the client can confirm the total.
-
-        `passengers` is a list of (full_name, document_id).
-        """
         require_client(session)
         offer = self._catalog.get_offer(departure_id)
         if not offer.package_active:
@@ -31,7 +24,6 @@ class ReservationService:
         return offer, Reservation(offer.departure_id, offer.price, people)
 
     def book(self, session, departure_id, passengers):
-        """Store the reservation only if there are enough free slots right now."""
         _, reservation = self.prepare(session, departure_id, passengers)
         reservation_id, available, repeated = self._repository.create(
             session.user_id, reservation
@@ -53,11 +45,6 @@ class ReservationService:
         return self._repository.list_by_user(session.user_id)
 
     def my_reservations_grouped(self, session):
-        """The client's reservations split in two (RF12).
-
-        current: confirmed and not finished yet (upcoming or travelling today).
-        history: finished trips and cancelled reservations.
-        """
         reservations = self.my_reservations(session)
         today = self._catalog.today()
         current = [item for item in reservations
@@ -69,7 +56,6 @@ class ReservationService:
     def get_own(self, session, reservation_id):
         require_client(session)
         reservation = self._repository.get(valid_id(reservation_id, "número de reserva"))
-        # Someone else's reservation looks the same as a missing one.
         if reservation is None or reservation.user_id != session.user_id:
             raise NotFoundError(f"No tienes una reserva con el número {reservation_id}.")
         return reservation

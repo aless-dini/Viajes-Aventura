@@ -1,5 +1,3 @@
-"""The administrator prepares packages and departures (Sprint 3), on both engines."""
-
 from datetime import date
 
 from business.exceptions import (BusinessRuleError, DuplicateError, NotFoundError,
@@ -17,7 +15,6 @@ ANA = Session(2, "Ana Rojas", "client")
 
 
 class PackageChecks:
-
     def setUp(self):
         super().setUp()
         self.db.load_seed_data()
@@ -44,11 +41,11 @@ class PackageChecks:
                     self.service.create_package(name, description, price, route)
 
     def test_retired_or_missing_destination_cannot_be_used(self):
-        with self.assertRaises(BusinessRuleError):  # Valparaíso is retired
+        with self.assertRaises(BusinessRuleError):
             self.service.create_package("Puerto", "", 100000, [1, 4])
         with self.assertRaises(NotFoundError):
             self.service.create_package("Puerto", "", 100000, [1, 99])
-        self.assertEqual(len(self.service.list_packages()), 3)  # nothing stored
+        self.assertEqual(len(self.service.list_packages()), 3)
 
     def test_duplicate_name_ignoring_case(self):
         with self.assertRaises(DuplicateError):
@@ -61,11 +58,11 @@ class PackageChecks:
                          (date(2027, 1, 10), 4, 4))
 
     def test_departure_rules(self):
-        cases = [("03-12-2026", "08-12-2026", 5, BusinessRuleError),   # starts today
-                 ("10-01-2027", "09-01-2027", 5, ValidationError),     # ends before start
-                 ("10-01-2027", "15-01-2027", 0, ValidationError),     # no slots
-                 ("31-02-2027", "05-03-2027", 5, ValidationError),     # invalid date
-                 ("10-03-2027", "15-03-2027", 5, DuplicateError)]      # seed: package 3
+        cases = [("03-12-2026", "08-12-2026", 5, BusinessRuleError),
+                 ("10-01-2027", "09-01-2027", 5, ValidationError),
+                 ("10-01-2027", "15-01-2027", 0, ValidationError),
+                 ("31-02-2027", "05-03-2027", 5, ValidationError),
+                 ("10-03-2027", "15-03-2027", 5, DuplicateError)]
         for start, end, slots, error in cases:
             with self.subTest(start=start, end=end, slots=slots):
                 with self.assertRaises(error):

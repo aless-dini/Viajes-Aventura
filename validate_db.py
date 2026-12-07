@@ -1,9 +1,3 @@
-"""Answer the ten validation questions on the database configured in .env.
-
-Load the sample data first:  python init_db.py --seed
-Then run:                    python validate_db.py
-"""
-
 from persistence.database import DatabaseError, create_database
 from persistence.validation_queries import QUESTIONS, run_question
 

@@ -1,5 +1,3 @@
-"""Destination CRUD through every layer, repeated for SQLite and MySQL."""
-
 import unittest
 
 from business.destination_service import DELETED, RETIRED, DestinationService
@@ -17,7 +15,6 @@ CLIENT_SESSION = Session(2, "Cliente Prueba", "client")
 
 
 class DestinationEntityTest(unittest.TestCase):
-
     def test_valid_destination_cleans_spaces(self):
         destination = Destination("  Buenos   Aires ", "Argentina", "  ")
         self.assertEqual(destination.name, "Buenos Aires")
@@ -65,8 +62,6 @@ class DestinationEntityTest(unittest.TestCase):
 
 
 class DestinationCrudChecks:
-    """CRUD flow shared by both engines."""
-
     def setUp(self):
         super().setUp()
         self.service = DestinationService(DestinationRepository(self.db), ADMIN_SESSION)
@@ -137,7 +132,7 @@ class DestinationCrudChecks:
         self.assertEqual(len(self.service.list_destinations(include_retired=True)), 1)
         with self.db.connect() as connection:
             stops = connection.execute("SELECT COUNT(*) FROM itinerary_stops").fetchone()[0]
-        self.assertEqual(stops, 1)  # the package keeps its itinerary
+        self.assertEqual(stops, 1)
 
     def test_retired_destination_cannot_be_retired_again(self):
         created = self.service.create("Valparaíso", "Chile")
@@ -172,12 +167,12 @@ class DestinationCrudChecks:
 
     def test_console_menu_full_flow(self):
         answers = iter([
-            "1", "Santiago", "Chile", "Capital",       # create
-            "1", "Santiago", "Chile", "",              # duplicate -> error message
-            "5", "1", "", "", "Capital de Chile",      # update description
-            "6", "1", "s",                             # delete (unused)
-            "2",                                       # list (empty)
-            "9",                                       # invalid option
+            "1", "Santiago", "Chile", "Capital",
+            "1", "Santiago", "Chile", "",
+            "5", "1", "", "", "Capital de Chile",
+            "6", "1", "s",
+            "2",
+            "9",
             "0",
         ])
         output = []
@@ -196,7 +191,7 @@ class DestinationCrudChecks:
 
     def test_console_menu_clears_screen_and_waits_for_enter(self):
         prompts = []
-        answers = iter(["2", "", "0"])  # list, press Enter, exit
+        answers = iter(["2", "", "0"])
         clears = []
 
         def fake_input(prompt):
@@ -205,7 +200,7 @@ class DestinationCrudChecks:
 
         DestinationMenu(self.service, input_func=fake_input, output_func=lambda _: None,
                         clear_func=lambda: clears.append(1)).run()
-        self.assertEqual(len(clears), 4)  # before/after each of the two menu choices
+        self.assertEqual(len(clears), 4)
         self.assertIn("\nPresiona Enter para volver al menú...", prompts)
 
 

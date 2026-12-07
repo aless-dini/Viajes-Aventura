@@ -1,10 +1,3 @@
-"""Builds a clean test database for each engine.
-
-SQLite always runs, in a temporary file.
-MySQL runs only when MYSQL_TEST_DATABASE is set (in .env or the environment).
-That database is emptied by the tests, so never point it at the real one.
-"""
-
 import os
 import tempfile
 import unittest
@@ -17,8 +10,6 @@ MYSQL_TEST_DATABASE = os.getenv("MYSQL_TEST_DATABASE")
 
 
 class EngineTestCase(unittest.TestCase):
-    """Base class: subclasses set ENGINE and get a fresh self.db in every test."""
-
     ENGINE = None
 
     def setUp(self):

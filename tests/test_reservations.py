@@ -1,8 +1,3 @@
-"""Catalog, booking, cancelling and trip progress over the sample data, on both engines.
-
-The scenario date is 2026-11-25 (the same as the sample data).
-"""
-
 from datetime import date
 
 from business.catalog_service import CatalogService
@@ -23,7 +18,6 @@ CARLA = Session(4, "Carla Díaz", "client")
 
 
 class ReservationChecks:
-
     def setUp(self):
         super().setUp()
         self.db.load_seed_data()
@@ -39,11 +33,10 @@ class ReservationChecks:
             )
         return cursor.lastrowid
 
-    # --- current reservations and history (RF12) ----------------------------
     def test_reservations_are_split_into_current_and_history(self):
         ana = self.service.my_reservations_grouped(ANA)
-        self.assertEqual([item.reservation_id for item in ana.current], [1])  # trip under way
-        self.assertEqual([item.reservation_id for item in ana.history], [4])  # finished
+        self.assertEqual([item.reservation_id for item in ana.current], [1])
+        self.assertEqual([item.reservation_id for item in ana.history], [4])
         pedro = self.service.my_reservations_grouped(PEDRO)
         self.assertEqual(pedro.current, [])
         self.assertEqual(sorted(item.reservation_id for item in pedro.history), [3, 5])
@@ -52,7 +45,6 @@ class ReservationChecks:
         with self.assertRaises(PermissionDeniedError):
             self.service.my_reservations_grouped(ADMIN)
 
-    # --- catalog ------------------------------------------------------------
     def test_catalog_shows_only_future_departures_with_slots(self):
         offers = self.catalog.available_departures()
         self.assertEqual([offer.departure_id for offer in offers], [3, 5])
@@ -61,7 +53,7 @@ class ReservationChecks:
 
     def test_admin_also_sees_full_departures(self):
         self.assertEqual([offer.departure_id for offer in self.catalog.upcoming_departures()],
-                         [3, 5])  # departure 2 already started
+                         [3, 5])
         self.assertEqual(self.catalog.get_offer(2).available_slots, 0)
 
     def test_unknown_departure(self):
@@ -70,7 +62,6 @@ class ReservationChecks:
         with self.assertRaises(ValidationError):
             self.catalog.get_offer("tres")
 
-    # --- booking ------------------------------------------------------------
     def test_book_stores_price_total_and_passengers(self):
         summary = self.service.book(ANA, 5, [("Ana Rojas", "11.111.111-1"),
                                              ("Luis Rojas", "22222222-2")])
@@ -88,7 +79,7 @@ class ReservationChecks:
         self.assertIn("quedan 1", str(context.exception))
         self.service.book(CARLA, departure, [("Carla Díaz", "33333333-3")])
         self.assertEqual(self.catalog.get_offer(departure).available_slots, 0)
-        self.assertEqual(len(self.service.my_reservations(PEDRO)), 2)  # only the seed ones
+        self.assertEqual(len(self.service.my_reservations(PEDRO)), 2)
 
     def test_departure_already_started_cannot_be_booked(self):
         with self.assertRaises(BusinessRuleError):
@@ -117,11 +108,10 @@ class ReservationChecks:
         with self.assertRaises(PermissionDeniedError):
             self.service.book(ADMIN, 5, [("Admin Agencia", "99999999-9")])
 
-    # --- my reservations, cancel and progress -------------------------------
     def test_each_client_sees_only_own_reservations(self):
         self.assertEqual({r.reservation_id for r in self.service.my_reservations(ANA)}, {1, 4})
         with self.assertRaises(NotFoundError):
-            self.service.get_own(PEDRO, 1)  # Ana's reservation
+            self.service.get_own(PEDRO, 1)
 
     def test_cancel_frees_the_slots(self):
         self.service.cancel(CARLA, 6)

@@ -1,5 +1,3 @@
-"""How reservations and the trip progress (with its history) are shown."""
-
 from presentation.console import day, money
 
 STAGE_MARKS = {None: "[ ] pendiente", "in_progress": "[>] en curso",
@@ -23,7 +21,6 @@ def print_reservations(output, reservations, empty_message="No hay reservas."):
 
 
 def print_stages(output, stages, numbered=False):
-    """One block per passenger; each stage shows when it changed and who recorded it."""
     current, number = None, 0
     for stage in stages:
         if stage.passenger_id != current:

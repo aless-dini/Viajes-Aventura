@@ -1,5 +1,3 @@
-"""Access control by role (RF03). Services call these before protected actions."""
-
 from business.exceptions import PermissionDeniedError
 from domain.user import CLIENT, Session
 

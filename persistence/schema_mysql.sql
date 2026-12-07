@@ -1,7 +1,3 @@
--- Physical model v2 for MySQL 8.0.16+ (Viajes Aventura)
--- Same tables, keys and rules as schema_sqlite.sql.
--- Amounts are whole Chilean pesos (INT). Engine InnoDB, so foreign keys are enforced.
-
 CREATE TABLE IF NOT EXISTS users (
     id              INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
     full_name       VARCHAR(120) NOT NULL,

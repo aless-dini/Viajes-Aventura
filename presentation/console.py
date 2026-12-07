@@ -1,5 +1,3 @@
-"""Shared console behaviour: numbered menu, clear screen, pause and text formats."""
-
 import getpass
 import os
 import sys
@@ -9,38 +7,27 @@ from persistence.database import DatabaseError
 
 PAUSE_PROMPT = "\nPresiona Enter para volver al menú..."
 
-# ANSI codes: clear the screen, clear the scroll history, move the cursor to the top.
-# They work in Git Bash, PowerShell, CMD, Windows Terminal, VS Code, macOS and Linux.
 CLEAR_CODES = "\033[2J\033[3J\033[H"
 
 if os.name == "nt":
-    os.system("")  # turns on ANSI codes in the classic Windows console
+    os.system("")
 
 
 def clear_screen():
-    """Clear the console. Git Bash (mintty) may not report a terminal, but sets TERM."""
     if sys.stdout.isatty() or os.environ.get("TERM", "").startswith("xterm"):
         sys.stdout.write(CLEAR_CODES)
         sys.stdout.flush()
 
 
 def money(amount):
-    """450000 -> $450.000"""
     return "$" + f"{amount:,}".replace(",", ".")
 
 
 def day(value):
-    """date(2026, 11, 20) -> 20-11-2026"""
     return value.strftime("%d-%m-%Y") if value else "-"
 
 
 class ConsoleMenu:
-    """Numbered menu. Each option is (label, action) or (label, action, pause_after).
-
-    The screen is cleared before the menu and after choosing, so only the
-    current action is visible; after it, the menu waits for Enter.
-    """
-
     TITLE = "Menú"
     EXIT_LABEL = "Volver"
 
@@ -56,7 +43,6 @@ class ConsoleMenu:
         raise NotImplementedError
 
     def header(self):
-        """Optional line under the title (for example, who is logged in)."""
         return None
 
     def run(self):
@@ -93,7 +79,6 @@ class ConsoleMenu:
         return self._input(f"{question} (s/n): ").strip().lower() == "s"
 
     def _submenu_settings(self):
-        """Pass the same console functions to a menu opened from this one."""
         return {
             "input_func": self._input, "output_func": self._print,
             "clear_func": self._clear, "pause": self._pause,

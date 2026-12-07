@@ -1,9 +1,6 @@
-"""SQL to read packages, their itineraries and their departures (Hito 2)."""
-
 from domain.catalog import DepartureOffer, ItineraryItem, PackageListItem
 from persistence.converters import to_date
 
-# Free slots = total slots - passengers of confirmed reservations (they are never stored).
 AVAILABLE_SLOTS = """
     d.total_slots - COALESCE((
         SELECT COUNT(*) FROM passengers p
@@ -21,12 +18,10 @@ OFFER_SELECT = f"""
 
 
 class PackageRepository:
-
     def __init__(self, database):
         self._db = database
 
     def list_departures_after(self, day):
-        """Departures that start after `day`, with the itinerary of each package."""
         with self._db.connect() as connection:
             rows = connection.execute(
                 OFFER_SELECT + " WHERE d.start_date > ? ORDER BY d.start_date, pk.name",
@@ -73,13 +68,10 @@ class PackageRepository:
 
 
 class PackageAdminRepository:
-    """SQL used by the administrator to prepare the offer (packages and departures)."""
-
     def __init__(self, database):
         self._db = database
 
     def add(self, package):
-        """Store the package and its itinerary in one transaction."""
         with self._db.connect() as connection:
             cursor = connection.execute(
                 "INSERT INTO packages (name, description, price, active) VALUES (?, ?, ?, ?)",
@@ -95,7 +87,6 @@ class PackageAdminRepository:
         return package
 
     def find_by_name(self, name):
-        """Same name ignoring upper and lower case."""
         with self._db.connect() as connection:
             row = connection.execute(
                 "SELECT id FROM packages WHERE LOWER(name) = LOWER(?)", (name,)
@@ -103,7 +94,6 @@ class PackageAdminRepository:
         return row[0] if row else None
 
     def list_all(self):
-        """(id, name, price, active, departures, route) of every package."""
         with self._db.connect() as connection:
             rows = connection.execute(
                 "SELECT pk.id, pk.name, pk.price, pk.active, "
