@@ -10,31 +10,31 @@ PHOTOS = {
     },
     "mendoza": {
         "name": "Mendoza",
-        "alt": "Viñedos de Mendoza con los Andes en el horizonte",
-        "by": "Smsuez", "licence": "CC BY-SA 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:BODEGA_SALENTEIN.jpg",
+        "alt": "Viñedos al atardecer frente a la cordillera de los Andes en Mendoza",
+        "by": "PP2025", "licence": "CC0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Los_Pioneros_Vineyard_2.jpg",
     },
     "buenos-aires": {
         "name": "Buenos Aires",
-        "alt": "Casas de chapa pintadas de colores en Caminito, La Boca",
-        "by": "Lars Curfs", "licence": "CC BY-SA 3.0 NL",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/nl/deed.en",
-        "page": "https://commons.wikimedia.org/wiki/File:Calle_Caminito_in_La_Boca,_Buenos_Aires-2.JPG",
+        "alt": "El Obelisco y la avenida 9 de Julio iluminados de noche",
+        "by": "Federico Pinto", "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Obelisco_nocturno.JPG",
     },
     "montevideo": {
         "name": "Montevideo",
-        "alt": "Montevideo y su bahía vistos desde el avión",
-        "by": "Rabble", "licence": "CC BY-SA 2.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Montevideo_aerial.jpg",
+        "alt": "El Palacio Salvo y el monumento a Artigas en la Plaza Independencia",
+        "by": "Felipe Restrepo Acosta", "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:2016_Plaza_de_La_Intdependencia_Palacio_Salvo_y_estatua_ecuestre_de_Artigas_-_Montevideo.jpg",
     },
     "valparaiso": {
         "name": "Valparaíso",
-        "alt": "Fachadas de calamina amarilla y lila en un cerro de Valparaíso",
-        "by": "LBM1948", "licence": "CC BY-SA 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Fachadas_Valpara%C3%ADso_17.jpg",
+        "alt": "Amanecer de otoño sobre los cerros y la bahía de Valparaíso",
+        "by": "Jhoncrispapo", "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Amanecer_de_Oto%C3%B1o_en_Valpara%C3%ADso.jpg",
     },
 }
 
@@ -50,6 +50,7 @@ def destination_photo(name):
     if photo is None:
         return None
     return dict(photo, small=f"img/destinos/{key}-500.jpg", large=f"img/destinos/{key}-960.jpg",
+                huge=f"img/destinos/{key}-1920.jpg",
                 place=name)
 
 
@@ -62,4 +63,4 @@ def trip_photo(itinerary):
 
 
 def credits():
-    return list(PHOTOS.values())
+    return [photo for photo in PHOTOS.values() if photo.get("by")]

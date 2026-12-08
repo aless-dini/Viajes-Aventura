@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% from "_macros.html" import departure, field, photo %}
 {% block title %}Iniciar sesión · Viajes Aventura{% endblock %}
+{% block body_class %}hero-page{% endblock %}
 {% block band %}
-<section class="band" aria-labelledby="hero-title">
-  <div class="page band-inner">
-    <div class="band-intro">
-      <h1 class="display" id="hero-title">De los Andes al Río de la Plata</h1>
-      <p class="lead">Viajes Aventura arma paquetes que recorren varias ciudades en orden, con fechas y cupos reales. Inicia sesión para reservar o seguir tu viaje etapa por etapa.</p>
+{% set cover = foto('Santiago') %}
+<section class="hero" aria-labelledby="hero-title">
+  {% if cover %}<div class="hero-media">{{ photo(cover, '100vw', eager=True) }}</div>{% endif %}
+  <div class="page hero-inner">
+    <div class="hero-intro">
+      <h1 class="hero-title" id="hero-title">De los Andes al Río de la Plata</h1>
+      <p class="hero-sub">Paquetes por Chile, Argentina y Uruguay, con fechas y cupos reales.</p>
       {% if offers %}
         {% set cheapest = offers|map(attribute='price')|min %}
-        <p class="band-note">
-          {% if offers|length == 1 %}1 salida con cupos{% else %}{{ offers|length }} salidas con cupos{% endif %}, desde {{ cheapest|clp }} por persona.
-          <a href="#trips-title">Ver las salidas</a>
-        </p>
+        <p class="hero-note">{% if offers|length == 1 %}1 salida con cupos{% else %}{{ offers|length }} salidas con cupos{% endif %}, desde {{ cheapest|clp }} por persona.</p>
       {% endif %}
     </div>
 
-    <section class="band-form panel" aria-labelledby="login-title">
+    <section class="hero-login glass" aria-labelledby="login-title">
       <h2 id="login-title">Iniciar sesión</h2>
       {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
       <form method="post" action="{{ url_for('auth.login') }}" novalidate>
@@ -30,20 +30,42 @@
     </section>
   </div>
 
-  <ul class="page postcards" aria-label="Algunos destinos">
-    {% for name in ('Santiago', 'Mendoza', 'Buenos Aires') %}
-      {% set picture = foto(name) %}
-      <li class="postcard">
-        {{ photo(picture, '(max-width: 52rem) 100vw, 33vw', eager=True) }}
-        <span class="postcard-name">{{ name }}</span>
+  {% if countries %}
+    <ul class="page hero-cards" aria-label="Países que recorremos">
+      {% for country, names in countries %}
+        <li class="hero-card">
+          <h2 class="hero-card-title">{{ country }}</h2>
+          <p class="hero-card-text">{% if names|length > 1 %}{{ names[:-1]|join(', ') }} y {{ names[-1] }}{% else %}{{ names[0] }}{% endif %}</p>
+          <a class="hero-card-link" href="#trips-title">Ver salidas</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+{% if places %}
+<section class="page gallery" aria-labelledby="places-title">
+  <p class="kicker">Lugares que recorren nuestros paquetes</p>
+  <h2 class="section-title" id="places-title">Nuestros destinos</h2>
+  <ul class="gallery-grid">
+    {% for place in places %}
+      {% set picture = foto(place.name) %}
+      <li class="gallery-card">
+        {% if picture %}{{ photo(picture, '(max-width: 52rem) 50vw, 20vw') }}{% endif %}
+        <div class="gallery-text">
+          <span class="gallery-name">{{ place.name }}</span>
+          <span class="gallery-sub">{{ place.country }}</span>
+        </div>
       </li>
     {% endfor %}
   </ul>
 </section>
+{% endif %}
 {% endblock %}
 {% block content %}
 <section aria-labelledby="trips-title">
-  <h2 id="trips-title">Próximas salidas</h2>
+  <p class="kicker">Viajes con cupos disponibles</p>
+  <h2 class="section-title" id="trips-title">Próximas salidas</h2>
   {% if offers %}
     <div class="tickets">
       {% for offer in offers %}{{ departure(offer) }}{% endfor %}
@@ -51,5 +73,29 @@
   {% else %}
     <p class="empty">Por ahora no hay salidas con cupos. La agencia publica fechas nuevas cada mes.</p>
   {% endif %}
+</section>
+{% endblock %}
+{% block after %}
+{% set backdrop = foto('Mendoza') %}
+<section class="journey" aria-labelledby="journey-title">
+  {% if backdrop %}<div class="journey-media">{{ photo(backdrop, '100vw') }}</div>{% endif %}
+  <div class="page journey-inner">
+    <div class="journey-text">
+      <h2 class="journey-title" id="journey-title">Tu viaje, etapa por etapa</h2>
+      <p>Cada destino del itinerario queda marcado en curso o completado, con la fecha y quién lo registró. Lo sigues desde Mis reservas mientras viajas.</p>
+      <a class="button" href="{{ url_for('auth.register') }}">Crear mi cuenta</a>
+    </div>
+    <div class="journey-photos">
+      {% for name in ('Santiago', 'Montevideo') %}
+        {% set picture = foto(name) %}
+        {% if picture %}
+          <figure class="journey-photo">
+            {{ photo(picture, '(max-width: 52rem) 50vw, 22vw') }}
+            <figcaption>{{ name }}</figcaption>
+          </figure>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
 </section>
 {% endblock %}

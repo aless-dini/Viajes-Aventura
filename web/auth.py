@@ -59,7 +59,15 @@ def home():
                                current=[])
     current = services.reservations.my_reservations_grouped(services.session).current
     return render_template("inicio.html", offers=services.catalog.available_departures(),
-                           current=current)
+                           current=current, next_trip=_next_trip(services, current))
+
+
+def _next_trip(services, current):
+    if not current:
+        return None
+    item = min(current, key=lambda reservation: reservation.start_date)
+    return {"item": item, "offer": services.catalog.get_offer(item.departure_id),
+            "days": (item.start_date - services.catalog.today()).days}
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -85,8 +93,14 @@ def login():
 
 def _login_page(form, error=None):
     status = 400 if error else 200
-    offers = _services().catalog.available_departures()
-    return render_template("login.html", form=form, error=error, offers=offers), status
+    services = _services()
+    places = services.destinations.list_destinations()
+    countries = {}
+    for place in places:
+        countries.setdefault(place.country, []).append(place.name)
+    return render_template("login.html", form=form, error=error, places=places,
+                           countries=sorted(countries.items()),
+                           offers=services.catalog.available_departures()), status
 
 
 @bp.route("/registro", methods=["GET", "POST"])

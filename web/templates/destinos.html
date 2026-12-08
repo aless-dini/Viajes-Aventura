@@ -7,16 +7,16 @@
   <p class="lead">Los lugares que recorren nuestros paquetes.</p>
 </section>
 {% if destinations %}
-  <ul class="places">
+  <ul class="gallery-grid gallery-wide">
     {% for place in destinations %}
       {% set picture = foto(place.name) %}
-      <li class="place">
-        <div class="place-photo{% if not picture %} place-photo-empty{% endif %}">
-          {% if picture %}{{ photo(picture, '(max-width: 52rem) 100vw, 33vw') }}{% else %}<span aria-hidden="true">{{ place.name[:1] }}</span>{% endif %}
+      <li class="gallery-card{% if not picture %} gallery-card-empty{% endif %}">
+        {% if picture %}{{ photo(picture, '(max-width: 52rem) 100vw, 33vw') }}{% else %}<span class="gallery-initial" aria-hidden="true">{{ place.name[:1] }}</span>{% endif %}
+        <div class="gallery-text">
+          <h2 class="gallery-name">{{ place.name }}</h2>
+          <span class="gallery-sub">{{ place.country }}</span>
+          {% if place.description %}<p class="gallery-desc">{{ place.description }}</p>{% endif %}
         </div>
-        <h2 class="trip-name">{{ place.name }}</h2>
-        <p class="route-country">{{ place.country }}</p>
-        {% if place.description %}<p class="place-text">{{ place.description }}</p>{% endif %}
       </li>
     {% endfor %}
   </ul>

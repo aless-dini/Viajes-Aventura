@@ -23,7 +23,7 @@
 {%- endmacro %}
 
 {% macro photo(item, sizes='(max-width: 52rem) 100vw, 40vw', eager=False) -%}
-<img class="photo" src="{{ url_for('static', filename=item.large) }}" srcset="{{ url_for('static', filename=item.small) }} 500w, {{ url_for('static', filename=item.large) }} 960w" sizes="{{ sizes }}" alt="{{ item.alt }}"{% if not eager %} loading="lazy"{% endif %} decoding="async">
+<img class="photo" src="{{ url_for('static', filename=item.large) }}" srcset="{{ url_for('static', filename=item.small) }} 500w, {{ url_for('static', filename=item.large) }} 960w, {{ url_for('static', filename=item.huge) }} 1920w" sizes="{{ sizes }}" alt="{{ item.alt }}"{% if not eager %} loading="lazy"{% endif %} decoding="async">
 {%- endmacro %}
 
 {% macro departure(offer, linked=False, bookable=False) -%}

@@ -307,7 +307,7 @@ Resultado esperado con ambos motores: `Ran 304 tests` y `OK`. Las pruebas compru
 ## Documentación
 
 - [Requerimientos v3](docs/requerimientos.md)
-- [Diseño integrado en draw.io: BPMN, casos de uso, clases, servicios y arquitectura](docs/diagramas/diseno_integrado.drawio)
+- [Diseño integrado: BPMN, casos de uso, clases, arquitectura y revisión con IA](docs/diseno_integrado.md)
 - [Modelo físico v2](docs/modelo_fisico_v2.md)
 - [Validación de la BD: las diez preguntas y el mini desafío](docs/validacion_bd.md)
 - [Registro de pruebas y correcciones (Sprints 3 y 4)](docs/registro_pruebas.md)
