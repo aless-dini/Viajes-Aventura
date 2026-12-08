@@ -62,7 +62,7 @@ class MenuFlowTest(EngineTestCase):
     def test_client_books_from_the_menu(self):
         text = self.run_start_menu(
             ["1", "carla@correo.test",
-             "2", "5", "1", "Carla Díaz", "33333333-3", "s",
+             "2", "5", "1", "Carla Díaz", "333333333", "s",
              "0", "0"],
             [PASSWORD],
         )
@@ -83,7 +83,7 @@ class MenuFlowTest(EngineTestCase):
 
         text = self.run_start_menu(
             ["1", "ana@correo.test",
-             "2", "6", "2", "Ana Rojas", "11111111-1", "Luis Rojas", "22222222-2", "s",
+             "2", "6", "2", "Ana Rojas", "111111111", "Luis Rojas", "222222222", "s",
              "0", "0"], [PASSWORD], clock=before_trip)
         self.assertIn("2 pasajero(s) x $380.000 = $760.000", text)
         self.assertIn("Reserva N° 7 confirmada.", text)

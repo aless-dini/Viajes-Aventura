@@ -32,27 +32,27 @@ class TripChecks:
                     if stage.document_id == passenger and stage.visit_order == order)
 
     def test_same_document_cannot_be_booked_twice_on_a_departure(self):
-        self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])
+        self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")])
         with self.assertRaises(BusinessRuleError) as context:
-            self.bookings.book(PEDRO, 5, [("Ana Rojas", "11.111.111-1"),
-                                          ("Pedro Soto", "44444444-4")])
-        self.assertIn("11111111-1", str(context.exception))
+            self.bookings.book(PEDRO, 5, [("Ana Rojas", "111111111"),
+                                          ("Pedro Soto", "444444444")])
+        self.assertIn("111111111", str(context.exception))
         offer = self.bookings._catalog.get_offer(5)
         self.assertEqual(offer.available_slots, 5)
         self.assertEqual(len(self.bookings.my_reservations(PEDRO)), 2)
 
     def test_cancelled_reservation_frees_the_document(self):
-        first = self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])
+        first = self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")])
         self.bookings.cancel(ANA, first.reservation_id)
-        self.bookings.book(ANA, 5, [("Ana Rojas", "11111111-1")])
+        self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")])
 
     def test_same_document_on_another_departure_is_allowed(self):
-        self.bookings.book(ANA, 5, [("Carla Díaz", "33333333-3")])
+        self.bookings.book(ANA, 5, [("Carla Díaz", "333333333")])
 
     def test_complete_current_stage_for_all_passengers_keeps_date_and_person(self):
         count = self.trips.record_stage(1, 2, COMPLETED)
         self.assertEqual(count, 2)
-        stage = self._stage(1, "11111111-1", 2)
+        stage = self._stage(1, "111111111", 2)
         self.assertEqual(stage.status, COMPLETED)
         self.assertEqual((stage.started_at, stage.started_by),
                          (datetime(2026, 11, 22, 19, 0), "Admin Agencia"))
@@ -61,14 +61,14 @@ class TripChecks:
     def test_start_next_stage_for_one_passenger(self):
         self.trips.record_stage(1, 2, COMPLETED)
         self.trips.record_stage(1, 3, IN_PROGRESS, passenger_number=1)
-        self.assertEqual(self._stage(1, "11111111-1", 3).status, IN_PROGRESS)
-        self.assertIsNone(self._stage(1, "22222222-2", 3).status)
+        self.assertEqual(self._stage(1, "111111111", 3).status, IN_PROGRESS)
+        self.assertIsNone(self._stage(1, "222222222", 3).status)
 
     def test_stages_follow_the_itinerary_order(self):
         with self.assertRaises(ValidationError) as context:
             self.trips.record_stage(1, 3, IN_PROGRESS)
         self.assertIn("etapas anteriores", str(context.exception))
-        self.assertIsNone(self._stage(1, "11111111-1", 3).status)
+        self.assertIsNone(self._stage(1, "111111111", 3).status)
 
     def test_stages_never_go_back(self):
         with self.assertRaises(ValidationError):
@@ -81,7 +81,7 @@ class TripChecks:
         self.trips.record_stage(1, 3, IN_PROGRESS, passenger_number=1)
         with self.assertRaises(ValidationError):
             self.trips.record_stage(1, 3, COMPLETED)
-        self.assertEqual(self._stage(1, "11111111-1", 3).status, IN_PROGRESS)
+        self.assertEqual(self._stage(1, "111111111", 3).status, IN_PROGRESS)
 
     def test_future_or_cancelled_trips_cannot_get_progress(self):
         with self.assertRaises(BusinessRuleError):
@@ -127,18 +127,18 @@ class TripChecks:
 
         self.assertEqual(len(documents()), 7)
         self.assertEqual(documents(package_id="1", date_from="01-01-2026",
-                                   date_to="31-01-2026"), ["44444444-4", "55555555-5"])
+                                   date_to="31-01-2026"), ["444444444", "555555555"])
         self.assertEqual(sorted(documents(status="viajando")),
-                         ["11111111-1", "22222222-2", "33333333-3"])
-        self.assertEqual(documents(package_id=1, status="pendiente"), ["33333333-3"])
-        self.assertEqual(documents(package_id=2, status="finalizado"), ["11111111-1"])
+                         ["111111111", "222222222", "333333333"])
+        self.assertEqual(documents(package_id=1, status="pendiente"), ["333333333"])
+        self.assertEqual(documents(package_id=2, status="finalizado"), ["111111111"])
 
     def test_report_after_finishing_a_trip(self):
         self.trips.record_stage(1, 2, COMPLETED)
         self.trips.record_stage(1, 3, COMPLETED)
         rows = self.trips.passenger_report(package_id=1, status="finalizado",
                                            date_from="01-11-2026")
-        self.assertEqual([row.document_id for row in rows], ["11111111-1", "22222222-2"])
+        self.assertEqual([row.document_id for row in rows], ["111111111", "222222222"])
 
     def test_invalid_report_filters(self):
         for filters in [{"status": "perdido"}, {"date_from": "2026/01/01"},

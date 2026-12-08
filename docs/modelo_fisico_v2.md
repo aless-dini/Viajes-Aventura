@@ -96,7 +96,7 @@ La regla "al menos dos destinos para ofrecer el paquete" se valida en la capa de
 | id | INTEGER / INT | PK |
 | reservation_id | INTEGER / INT | FK → reservations, `RESTRICT` |
 | full_name | TEXT / VARCHAR(120) | NOT NULL |
-| document_id | TEXT / VARCHAR(20) | NOT NULL (RUT o pasaporte); `UNIQUE (reservation_id, document_id)` |
+| document_id | TEXT / VARCHAR(20) | NOT NULL (RUT: 8 dígitos y dígito verificador, sin puntos ni guion); `UNIQUE (reservation_id, document_id)` |
 
 ### stage_progress — nueva
 | Columna | Tipo | Restricciones |

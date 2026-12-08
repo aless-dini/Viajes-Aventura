@@ -9,32 +9,20 @@ PHOTOS = {
         "page": "https://commons.wikimedia.org/wiki/File:Chile_(Santiago)_Panoramic_view_of_city_and_snow-capped_Andes_(33951226871).jpg",
     },
     "mendoza": {
-        "name": "Mendoza",
-        "alt": "Viñedos al atardecer frente a la cordillera de los Andes en Mendoza",
-        "by": "PP2025", "licence": "CC0",
-        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Los_Pioneros_Vineyard_2.jpg",
+        "name": "Mendoza", "width": 651,
+        "alt": "Viñedos rojos de otoño y álamos al pie de la cordillera nevada en Mendoza",
     },
     "buenos-aires": {
-        "name": "Buenos Aires",
-        "alt": "El Obelisco y la avenida 9 de Julio iluminados de noche",
-        "by": "Federico Pinto", "licence": "CC BY-SA 3.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Obelisco_nocturno.JPG",
+        "name": "Buenos Aires", "width": 736,
+        "alt": "El Obelisco y la avenida 9 de Julio iluminados al anochecer",
     },
     "montevideo": {
-        "name": "Montevideo",
-        "alt": "El Palacio Salvo y el monumento a Artigas en la Plaza Independencia",
-        "by": "Felipe Restrepo Acosta", "licence": "CC BY-SA 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:2016_Plaza_de_La_Intdependencia_Palacio_Salvo_y_estatua_ecuestre_de_Artigas_-_Montevideo.jpg",
+        "name": "Montevideo", "width": 683,
+        "alt": "El Palacio Salvo y la bandera de Uruguay bajo el cielo azul",
     },
     "valparaiso": {
-        "name": "Valparaíso",
-        "alt": "Amanecer de otoño sobre los cerros y la bahía de Valparaíso",
-        "by": "Jhoncrispapo", "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Amanecer_de_Oto%C3%B1o_en_Valpara%C3%ADso.jpg",
+        "name": "Valparaíso", "width": 736,
+        "alt": "Casas de colores en los cerros de Valparaíso frente a la bahía",
     },
 }
 
@@ -50,7 +38,6 @@ def destination_photo(name):
     if photo is None:
         return None
     return dict(photo, small=f"img/destinos/{key}-500.jpg", large=f"img/destinos/{key}-960.jpg",
-                huge=f"img/destinos/{key}-1920.jpg",
                 place=name)
 
 

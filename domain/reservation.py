@@ -6,7 +6,11 @@ from typing import Optional
 from domain.exceptions import ValidationError
 from domain.validation import clean_text
 
-DOCUMENT_PATTERN = re.compile(r"^[0-9A-Z\-]+$")
+RUT_PATTERN = re.compile(r"^[0-9]{8}[0-9K]$")
+RUT_FORMAT_ERROR = (
+    "El RUT debe tener 8 dígitos seguidos del dígito verificador, sin puntos ni guion "
+    "(por ejemplo 123456785)."
+)
 
 CONFIRMED = "confirmed"
 CANCELLED = "cancelled"
@@ -49,12 +53,18 @@ class Passenger:
 
     @staticmethod
     def normalize_document(value):
-        text = str(value or "").strip().upper().replace(".", "").replace(" ", "")
-        if not 5 <= len(text) <= 20 or not DOCUMENT_PATTERN.match(text):
-            raise ValidationError(
-                "El documento debe tener entre 5 y 20 caracteres (números, letras y guion)."
-            )
+        text = str(value or "").strip().upper()
+        if not RUT_PATTERN.match(text):
+            raise ValidationError(RUT_FORMAT_ERROR)
+        if text[-1] != rut_check_digit(text[:-1]):
+            raise ValidationError(f"El dígito verificador del RUT {text} no es correcto.")
         return text
+
+
+def rut_check_digit(digits):
+    total = sum(int(digit) * (2 + index % 6) for index, digit in enumerate(reversed(digits)))
+    rest = 11 - total % 11
+    return {11: "0", 10: "K"}.get(rest, str(rest))
 
 
 class Reservation:

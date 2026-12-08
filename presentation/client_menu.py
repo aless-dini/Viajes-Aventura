@@ -45,7 +45,7 @@ class ClientMenu(ConsoleMenu):
         for number in range(1, count + 1):
             self._print(f"\nPasajero {number}")
             passengers.append((self._input("   Nombre completo: "),
-                               self._input("   RUT o pasaporte: ")))
+                               self._input("   RUT (8 dígitos y verificador, sin puntos ni guion): ")))
         _, reservation = self._reservations.prepare(self._session, offer.departure_id, passengers)
         self._print(f"\n{offer.package_name} · {day(offer.start_date)} al {day(offer.end_date)}")
         self._print(f"{len(passengers)} pasajero(s) x {money(reservation.unit_price)} = "

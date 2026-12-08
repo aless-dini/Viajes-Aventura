@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "_macros.html" import departure, booking, photo %}
+{% from "_macros.html" import backdrop, departure, booking, photo %}
 {% block title %}Inicio · Viajes Aventura{% endblock %}
 {% block body_class %}hero-page{% endblock %}
+{% block backdrop %}{% endblock %}
 {% block band %}
-{% set cover = foto_viaje(next_trip.offer.itinerary) if next_trip else foto('Santiago') %}
 <section class="hero hero-short" aria-label="Bienvenida">
-  {% if cover %}<div class="hero-media">{{ photo(cover, '100vw', eager=True) }}</div>{% endif %}
+  {% if fondo %}<div class="hero-media">{{ backdrop(fondo) }}</div>{% endif %}
   <div class="page hero-inner">
     <div class="hero-intro">
       <h1 class="hero-title">Hola, {{ user.full_name.split()[0] }}</h1>

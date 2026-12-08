@@ -199,12 +199,12 @@ class WebChecks:
     def test_booking_reviews_first_and_saves_only_on_confirm(self):
         self.login()
         before = self.free_slots()
-        people = [("Ana Rojas", "11.111.111-1"), ("Luis Rojas", "22222222-2")]
+        people = [("Ana Rojas", "111111111"), ("Luis Rojas", "222222222")]
         review = self.book("/salidas/3/reservar", people)
         self.assertEqual(review.status_code, 200)
         page = review.get_data(as_text=True)
         self.assertIn("$900.000", page)
-        self.assertIn("11111111-1", page)
+        self.assertIn("111111111", page)
         self.assertEqual(self.free_slots(), before)
         done = self.book("/salidas/3/confirmar", people, {"total": "1"})
         self.assertEqual(done.status_code, 302)
@@ -220,12 +220,12 @@ class WebChecks:
         before = self.free_slots()
         response = self.book("/salidas/3/confirmar", [("Ana Rojas", "x")])
         self.assertEqual(response.status_code, 400)
-        self.assertIn("El documento debe tener entre 5 y 20 caracteres", response.get_data(as_text=True))
+        self.assertIn("El RUT debe tener 8 dígitos", response.get_data(as_text=True))
         self.assertEqual(self.free_slots(), before)
 
     def test_correcting_keeps_the_typed_data(self):
         self.login()
-        page = self.book("/salidas/3/reservar", [("Ana Rojas", "11111111-1")],
+        page = self.book("/salidas/3/reservar", [("Ana Rojas", "111111111")],
                          {"paso": "corregir"}).get_data(as_text=True)
         self.assertIn('value="Ana Rojas"', page)
 

@@ -35,12 +35,12 @@
               <input class="field-input" id="nombre_{{ n }}" name="nombre_{{ n }}" value="{{ name }}" maxlength="120" autocomplete="{{ 'name' if n == 1 else 'off' }}">
             </div>
             <div class="field">
-              <label class="field-label" for="documento_{{ n }}">RUT o pasaporte</label>
-              <input class="field-input" id="documento_{{ n }}" name="documento_{{ n }}" value="{{ document }}" maxlength="20" autocomplete="off" aria-describedby="documento-hint">
+              <label class="field-label" for="documento_{{ n }}">RUT</label>
+              <input class="field-input" id="documento_{{ n }}" name="documento_{{ n }}" value="{{ document }}" maxlength="9" pattern="[0-9]{8}[0-9Kk]" autocomplete="off" aria-describedby="documento-hint">
             </div>
           </fieldset>
         {% endfor %}
-        <p class="field-hint" id="documento-hint">El documento lleva entre 5 y 20 caracteres: números, letras y guion.</p>
+        <p class="field-hint" id="documento-hint">8 dígitos y el dígito verificador, sin puntos ni guion. Por ejemplo, 123456785.</p>
         <button class="button" type="submit">Revisar la reserva</button>
       </form>
     {% endif %}

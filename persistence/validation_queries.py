@@ -101,7 +101,7 @@ QUESTIONS = [
     {
         "number": 7,
         "question": "¿Qué etapas completó una persona y cuál está cursando?",
-        "params": ("11111111-1", 2),
+        "params": ("111111111", 2),
         "sql": """
             SELECT s.visit_order, ds.name, sp.status, sp.started_at, sp.completed_at
             FROM passengers p
@@ -118,7 +118,7 @@ QUESTIONS = [
     {
         "number": 8,
         "question": "¿Cada reserva conserva avances, fechas y responsables propios?",
-        "params": ("11111111-1",),
+        "params": ("111111111",),
         "sql": """
             SELECT r.id AS reservation_id, pk.name, s.visit_order, sp.status,
                    sp.completed_at, u.full_name AS recorded_by

@@ -76,12 +76,13 @@ Pruebas de `tests/test_web.py` con `app.test_client()`, en **SQLite y MySQL** (3
 | W6 | XSS | Un paquete llamado `<script>alert(1)</script>` | Se muestra como texto (`&lt;script&gt;`), no se ejecuta. | `test_user_text_is_escaped` |
 | W7 | Redirección abierta | `/login?next=//sitio-falso.test` | Después del login vuelve al inicio, no al otro sitio. | `test_next_cannot_point_to_another_site` |
 | W8 | Reserva en dos pasos | Preparar una reserva y no confirmarla | No se guarda nada hasta confirmar; el total lo calcula el servicio. | `test_booking_reviews_first_and_saves_only_on_confirm` |
-| W9 | Errores con los datos escritos | Confirmar con un documento de un carácter; volver a corregir | Mensaje en español y los cupos no cambian; al corregir, los datos escritos siguen en el formulario. | `test_booking_errors_are_shown_and_nothing_is_saved`, `test_correcting_keeps_the_typed_data` |
+| W9 | Errores con los datos escritos | Confirmar con un RUT de un carácter; volver a corregir | Mensaje en español y los cupos no cambian; al corregir, los datos escritos siguen en el formulario. | `test_booking_errors_are_shown_and_nothing_is_saved`, `test_correcting_keeps_the_typed_data` |
 | W10 | Cancelación | Carla cancela su reserva 6 | Pide confirmar y después libera los cupos. | `test_cancel_asks_first_and_frees_the_slots` |
 | W11 | Editar paquete con reservas | Cambiar el itinerario y el precio de *Ruta del Vino* | El itinerario no cambia, el precio nuevo es $480.000 y las reservas existentes conservan $450.000. | `test_editing_a_package_with_reservations_keeps_its_route`, `test_package_with_reservations_keeps_its_itinerary` |
 | W12 | Avance desde la web | Registrar una etapa para todos o para un pasajero, y un estado inválido | Se guarda con fecha y responsable; el error se muestra en español. | `test_admin_records_progress_for_everyone_or_one_passenger`, `test_progress_errors_are_shown` |
 | W13 | Informe de pasajeros | Filtros por paquete, período y estado | Coincide con el servicio de la consola. | `test_passenger_report_matches_the_service` |
 | W14 | Base caída y clave faltante | Base no disponible / sin `FLASK_SECRET_KEY` | Página 503 en español / la web no arranca y explica cómo generar la clave. | `test_database_down_gives_503_in_spanish`, `test_without_secret_key_the_web_does_not_start` |
+| W15 | Formato del RUT (RF11) | `11.111.111-1`, `11111111-1`, 7 o 10 dígitos, verificador incorrecto (`111111112`), letras; y `10000013k` | Se rechazan con el mensaje del formato o del verificador; `10000013k` se acepta y se guarda como `10000013K`. | `test_rut_accepts_only_eight_digits_and_check_digit`, `test_booking_errors_are_shown_and_nothing_is_saved` |
 
 ## Pendientes
 

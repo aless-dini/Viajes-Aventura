@@ -41,15 +41,15 @@ INSERT INTO reservations (id, user_id, departure_id, unit_price, total_cost, sta
     (6, 4, 3, 450000, 450000, 'confirmed', '2026-11-10 16:45:00');
 
 INSERT INTO passengers (id, reservation_id, full_name, document_id) VALUES
-    (1, 1, 'Ana Rojas', '11111111-1'),
-    (2, 1, 'Luis Rojas', '22222222-2'),
-    (3, 2, 'Carla Díaz', '33333333-3'),
-    (4, 3, 'Pedro Soto', '44444444-4'),
-    (5, 3, 'Marta Soto', '55555555-5'),
-    (6, 4, 'Ana Rojas', '11111111-1'),
-    (7, 5, 'Pedro Soto', '44444444-4'),
-    (8, 5, 'Marta Soto', '55555555-5'),
-    (9, 6, 'Carla Díaz', '33333333-3');
+    (1, 1, 'Ana Rojas', '111111111'),
+    (2, 1, 'Luis Rojas', '222222222'),
+    (3, 2, 'Carla Díaz', '333333333'),
+    (4, 3, 'Pedro Soto', '444444444'),
+    (5, 3, 'Marta Soto', '555555555'),
+    (6, 4, 'Ana Rojas', '111111111'),
+    (7, 5, 'Pedro Soto', '444444444'),
+    (8, 5, 'Marta Soto', '555555555'),
+    (9, 6, 'Carla Díaz', '333333333');
 
 INSERT INTO stage_progress
     (id, passenger_id, itinerary_stop_id, status, started_at, completed_at, recorded_by, completed_by) VALUES

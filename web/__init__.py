@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from flask import Flask, g, render_template, session
+from flask import Flask, g, render_template, request, session
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 import config
@@ -10,6 +10,7 @@ from domain.exceptions import ViajesAventuraError
 from domain.user import Session
 from persistence.database import DatabaseError
 from persistence.user_repository import UserRepository
+from web.backdrops import extra_backdrop, page_backdrop
 from web.photos import credits, destination_photo, trip_photo
 
 MISSING_SECRET = (
@@ -105,7 +106,9 @@ def _register_request_hooks(app):
     def inject_user():
         from web.forms import ActionForm
         user = g.get("user")
-        return {"user": user, "logout_form": ActionForm() if user else None}
+        return {"user": user, "logout_form": ActionForm() if user else None,
+                "fondo": page_backdrop(request.endpoint, user),
+                "fondo_extra": extra_backdrop(request.endpoint)}
 
     @app.after_request
     def security_headers(response):

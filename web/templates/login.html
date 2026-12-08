@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "_macros.html" import departure, field, photo %}
+{% from "_macros.html" import backdrop, departure, field, photo %}
 {% block title %}Iniciar sesión · Viajes Aventura{% endblock %}
 {% block body_class %}hero-page{% endblock %}
+{% block backdrop %}{% endblock %}
 {% block band %}
-{% set cover = foto('Santiago') %}
 <section class="hero" aria-labelledby="hero-title">
-  {% if cover %}<div class="hero-media">{{ photo(cover, '100vw', eager=True) }}</div>{% endif %}
+  {% if fondo %}<div class="hero-media">{{ backdrop(fondo) }}</div>{% endif %}
   <div class="page hero-inner">
     <div class="hero-intro">
       <h1 class="hero-title" id="hero-title">De los Andes al Río de la Plata</h1>
@@ -76,9 +76,8 @@
 </section>
 {% endblock %}
 {% block after %}
-{% set backdrop = foto('Mendoza') %}
 <section class="journey" aria-labelledby="journey-title">
-  {% if backdrop %}<div class="journey-media">{{ photo(backdrop, '100vw') }}</div>{% endif %}
+  {% if fondo_extra %}<div class="journey-media">{{ backdrop(fondo_extra) }}</div>{% endif %}
   <div class="page journey-inner">
     <div class="journey-text">
       <h2 class="journey-title" id="journey-title">Tu viaje, etapa por etapa</h2>
