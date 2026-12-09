@@ -172,7 +172,8 @@ class WebChecks:
         self.assertIn("No encontramos esa página", response.get_data(as_text=True))
 
     def book(self, step_path, passengers, extra=None):
-        data = {"csrf_token": self.token("/salidas/3/reservar"), "pasajeros": len(passengers)}
+        data = {"csrf_token": self.token("/salidas/3/reservar"), "pasajeros": len(passengers),
+                "pais": "CL", "telefono": "912345678"}
         for number, (name, document) in enumerate(passengers, start=1):
             data[f"nombre_{number}"] = name
             data[f"documento_{number}"] = document
@@ -199,12 +200,12 @@ class WebChecks:
     def test_booking_reviews_first_and_saves_only_on_confirm(self):
         self.login()
         before = self.free_slots()
-        people = [("Ana Rojas", "11.111.111-1"), ("Luis Rojas", "22222222-2")]
+        people = [("Ana Rojas", "111111111"), ("Luis Rojas", "222222222")]
         review = self.book("/salidas/3/reservar", people)
         self.assertEqual(review.status_code, 200)
         page = review.get_data(as_text=True)
         self.assertIn("$900.000", page)
-        self.assertIn("11111111-1", page)
+        self.assertIn("111111111", page)
         self.assertEqual(self.free_slots(), before)
         done = self.book("/salidas/3/confirmar", people, {"total": "1"})
         self.assertEqual(done.status_code, 302)
@@ -214,18 +215,19 @@ class WebChecks:
         self.assertIn("confirmada", detail)
         self.assertIn("$900.000", detail)
         self.assertIn("Luis Rojas", detail)
+        self.assertIn("+56 912345678", detail)
 
     def test_booking_errors_are_shown_and_nothing_is_saved(self):
         self.login()
         before = self.free_slots()
         response = self.book("/salidas/3/confirmar", [("Ana Rojas", "x")])
         self.assertEqual(response.status_code, 400)
-        self.assertIn("El documento debe tener entre 5 y 20 caracteres", response.get_data(as_text=True))
+        self.assertIn("El RUT debe tener 8 dígitos", response.get_data(as_text=True))
         self.assertEqual(self.free_slots(), before)
 
     def test_correcting_keeps_the_typed_data(self):
         self.login()
-        page = self.book("/salidas/3/reservar", [("Ana Rojas", "11111111-1")],
+        page = self.book("/salidas/3/reservar", [("Ana Rojas", "111111111")],
                          {"paso": "corregir"}).get_data(as_text=True)
         self.assertIn('value="Ana Rojas"', page)
 
@@ -322,6 +324,42 @@ class WebChecks:
         with self.db.connect() as connection:
             active = connection.execute("SELECT active FROM destinations WHERE id = 1").fetchone()[0]
         self.assertEqual(int(active), 1)
+
+    def test_repeated_action_shows_a_message_instead_of_failing(self):
+        self.login("admin@viajesaventura.test")
+        response = self.admin_post("/admin/destinos/1/reactivar")
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get(response.headers["Location"]).get_data(as_text=True)
+        self.assertIn("El destino ya está activo.", page)
+
+    def test_huge_or_zero_ids_in_the_address_give_404(self):
+        self.login("admin@viajesaventura.test")
+        for path in ("/salidas/99999999999999999999", "/admin/destinos/0/editar",
+                     "/admin/reservas/99999999999999999999"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_booking_rejects_a_bad_phone_and_keeps_the_data(self):
+        self.login()
+        before = self.free_slots()
+        page = self.book("/salidas/3/reservar", [("Ana Rojas", "111111111")],
+                         {"telefono": "56912345678"})
+        self.assertEqual(page.status_code, 400)
+        text = page.get_data(as_text=True)
+        self.assertIn("Un teléfono de Chile tiene 9 dígitos", text)
+        self.assertIn('value="56912345678"', text)
+        self.assertEqual(self.free_slots(), before)
+
+    def test_booking_more_people_than_slots_is_stopped_before_the_review(self):
+        self.login()
+        people = [
+            ("Ana Rojas", "111111111"), ("Luis Rojas", "222222222"), ("Carla Díaz", "333333333"),
+            ("Pedro Soto", "444444444"), ("Marta Soto", "555555555"), ("Sofía Pérez", "123456785"),
+            ("Juan Pérez", "100000016")]
+        self.assertLess(self.free_slots(5), len(people))
+        page = self.book("/salidas/5/reservar", people)
+        self.assertEqual(page.status_code, 400)
+        self.assertIn("No hay cupos suficientes", page.get_data(as_text=True))
 
     def test_admin_changes_need_post_with_token(self):
         self.login("admin@viajesaventura.test")

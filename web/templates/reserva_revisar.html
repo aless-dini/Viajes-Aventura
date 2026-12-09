@@ -16,6 +16,7 @@
         <li><span class="people-name">{{ person.full_name }}</span> <span class="people-doc">{{ person.document_id }}</span></li>
       {% endfor %}
     </ul>
+    <p class="contact-line"><span class="people-doc">Teléfono de contacto</span> <span class="people-name">{{ reservation.contact_phone }}</span></p>
     <dl class="total">
       <div><dt>{{ reservation.passengers|length }} × {{ reservation.unit_price|clp }}</dt><dd>{{ reservation.total_cost|clp }}</dd></div>
     </dl>
@@ -26,6 +27,8 @@
         <input type="hidden" name="nombre_{{ loop.index }}" value="{{ person.full_name }}">
         <input type="hidden" name="documento_{{ loop.index }}" value="{{ person.document_id }}">
       {% endfor %}
+      <input type="hidden" name="pais" value="{{ reservation.contact_phone.country.code }}">
+      <input type="hidden" name="telefono" value="{{ reservation.contact_phone.number }}">
       <button class="button" type="submit">Confirmar reserva</button>
       <button class="button button-quiet button-wide" type="submit" name="paso" value="corregir" formaction="{{ url_for('client.book', departure_id=offer.departure_id) }}">Corregir datos</button>
     </form>

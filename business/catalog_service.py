@@ -1,7 +1,11 @@
+import re
 from datetime import date
 
 from business.exceptions import NotFoundError
 from domain.exceptions import ValidationError
+
+ID_PATTERN = re.compile(r"^[0-9]+$")
+MAX_ID = 2_147_483_647
 
 
 class CatalogService:
@@ -29,10 +33,12 @@ class CatalogService:
 
 
 def valid_id(value, field="id"):
-    try:
-        number = int(str(value).strip())
-    except (TypeError, ValueError):
-        raise ValidationError(f"El {field} debe ser un número entero.") from None
+    text = str(value if value is not None else "").strip()
+    if not ID_PATTERN.match(text):
+        raise ValidationError(f"El {field} debe ser un número entero, escrito solo con dígitos.")
+    number = int(text)
     if number < 1:
         raise ValidationError(f"El {field} debe ser un número mayor que 0.")
+    if number > MAX_ID:
+        raise NotFoundError(f"No existe el {field} {number}.")
     return number

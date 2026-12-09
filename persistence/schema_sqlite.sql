@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     total_cost   INTEGER NOT NULL CHECK (total_cost > 0),
     status       TEXT    NOT NULL DEFAULT 'confirmed'
                          CHECK (status IN ('confirmed', 'cancelled')),
+    contact_phone TEXT   NOT NULL,
     created_at   TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
     FOREIGN KEY (departure_id) REFERENCES departures (id) ON DELETE RESTRICT

@@ -1,7 +1,13 @@
+import re
 from datetime import date
 
 from domain.exceptions import ValidationError
-from domain.validation import clean_text
+from domain.validation import clean_description, clean_text
+
+PLAIN_NUMBER = re.compile(r"^[0-9]+$")
+GROUPED_NUMBER = re.compile(r"^[0-9]{1,3}(?:\.[0-9]{3})+$")
+DAY_FIRST = re.compile(r"^([0-9]{2})-([0-9]{2})-([0-9]{4})$")
+YEAR_FIRST = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})$")
 
 
 class Package:
@@ -50,22 +56,22 @@ class Package:
 
     @classmethod
     def _valid_description(cls, value):
-        text = (value or "").strip()
-        if len(text) > cls.DESCRIPTION_MAX:
-            raise ValidationError(
-                f"La descripción no puede superar los {cls.DESCRIPTION_MAX} caracteres."
-            )
-        return text or None
+        return clean_description(value, cls.DESCRIPTION_MAX)
 
     @classmethod
     def _valid_price(cls, value):
-        text = str(value).strip().replace(".", "").replace("$", "")
-        if not text.isdigit() or not 0 < int(text) <= cls.PRICE_MAX:
+        text = str(value).strip()
+        if text.startswith("$"):
+            text = text[1:].strip()
+        valid = PLAIN_NUMBER.match(text) or GROUPED_NUMBER.match(text)
+        number = int(text.replace(".", "")) if valid else 0
+        if not 0 < number <= cls.PRICE_MAX:
             raise ValidationError(
                 "El precio debe ser un número entero de pesos mayor que 0 "
-                f"y menor o igual a {cls.PRICE_MAX:,}.".replace(",", ".")
+                f"y menor o igual a {cls.PRICE_MAX:,}, sin decimales "
+                "(por ejemplo 450000 o 450.000).".replace(",", ".")
             )
-        return int(text)
+        return number
 
     @classmethod
     def _valid_route(cls, destination_ids):
@@ -94,7 +100,7 @@ class Departure:
         if (self.end_date - self.start_date).days > self.MAX_DAYS:
             raise ValidationError(f"Un viaje no puede durar más de {self.MAX_DAYS} días.")
         text = str(total_slots).strip()
-        if not text.isdigit() or not 1 <= int(text) <= self.MAX_SLOTS:
+        if not PLAIN_NUMBER.match(text) or not 1 <= int(text) <= self.MAX_SLOTS:
             raise ValidationError(
                 f"Los cupos deben ser un número entre 1 y {self.MAX_SLOTS}."
             )
@@ -105,12 +111,19 @@ class Departure:
         if isinstance(value, date):
             return value
         text = str(value or "").strip()
+        day_first = DAY_FIRST.match(text)
+        year_first = YEAR_FIRST.match(text)
         try:
-            if len(text) == 10 and text[2] == "-" and text[5] == "-":
-                day_, month, year = text.split("-")
-                return date(int(year), int(month), int(day_))
-            return date.fromisoformat(text)
-        except (ValueError, IndexError):
+            if day_first:
+                day_, month, year = day_first.groups()
+            elif year_first:
+                year, month, day_ = year_first.groups()
+            else:
+                raise ValueError(text)
+            if int(year) < 1900:
+                raise ValueError(text)
+            return date(int(year), int(month), int(day_))
+        except ValueError:
             raise ValidationError(
                 f"La {field} no es válida. Usa el formato DD-MM-AAAA, por ejemplo 15-03-2027."
             ) from None

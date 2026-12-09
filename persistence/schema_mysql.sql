@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS reservations (
     unit_price   INT         NOT NULL,
     total_cost   INT         NOT NULL,
     status       VARCHAR(10) NOT NULL DEFAULT 'confirmed',
+    contact_phone VARCHAR(20) NOT NULL,
     created_at   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_reservations_unit_price CHECK (unit_price > 0),
     CONSTRAINT chk_reservations_total CHECK (total_cost > 0),

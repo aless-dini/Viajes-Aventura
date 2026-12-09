@@ -1,18 +1,61 @@
 {% extends "base.html" %}
-{% from "_macros.html" import departure, booking %}
+{% from "_macros.html" import backdrop, departure, booking, photo %}
 {% block title %}Inicio · Viajes Aventura{% endblock %}
-{% block content %}
-<section class="welcome">
-  <h1 class="display">Hola, {{ user.full_name.split()[0] }}</h1>
-  {% if user.is_admin %}
-    <p class="lead">Estas son todas las salidas programadas desde hoy, también las que ya no tienen cupos.</p>
-  {% elif current %}
-    <p class="lead">Tienes {{ current|length }} {% if current|length == 1 %}viaje vigente{% else %}viajes vigentes{% endif %}. Abajo están las salidas que todavía tienen cupos.</p>
-  {% else %}
-    <p class="lead">Elige una salida, indica quiénes viajan y confirma. Después sigues cada etapa desde Mis reservas.</p>
-  {% endif %}
-</section>
+{% block body_class %}hero-page{% endblock %}
+{% block backdrop %}{% endblock %}
+{% block band %}
+<section class="hero hero-short" aria-label="Bienvenida">
+  {% if fondo %}<div class="hero-media">{{ backdrop(fondo) }}</div>{% endif %}
+  <div class="page hero-inner">
+    <div class="hero-intro">
+      <h1 class="hero-title">Hola, {{ user.full_name.split()[0] }}</h1>
+      {% if user.is_admin %}
+        <p class="hero-sub">Estas son todas las salidas programadas desde hoy, también las que ya no tienen cupos.</p>
+      {% elif current %}
+        <p class="hero-sub">Tienes {{ current|length }} {% if current|length == 1 %}viaje vigente{% else %}viajes vigentes{% endif %}. Abajo están las salidas que todavía tienen cupos.</p>
+      {% else %}
+        <p class="hero-sub">Elige una salida, indica quiénes viajan y confirma. Después sigues cada etapa desde Mis reservas.</p>
+      {% endif %}
+    </div>
 
+    {% if next_trip %}
+      {% set trip = next_trip.item %}
+      {% set days = next_trip.days %}
+      {% set picture = foto_viaje(next_trip.offer.itinerary) %}
+      <aside class="next-trip glass" aria-labelledby="next-title">
+        <div class="next-trip-photo">
+          {% if picture %}{{ photo(picture, '(max-width: 52rem) 100vw, 26rem', eager=True) }}{% endif %}
+        </div>
+        <div class="next-trip-body">
+          <h2 class="next-trip-label" id="next-title">Tu próximo viaje</h2>
+          <p class="next-trip-name">{{ trip.package_name }}</p>
+          <p class="next-trip-count">
+            {% if days > 1 %}Faltan <strong>{{ days }}</strong> días
+            {% elif days == 1 %}<strong>Sale mañana</strong>
+            {% elif days == 0 %}<strong>Sale hoy</strong>
+            {% else %}<strong>Estás de viaje</strong>{% endif %}
+          </p>
+          <p class="next-trip-dates">{{ trip.start_date|fecha }} al {{ trip.end_date|fecha }}, {{ trip.passengers }} {% if trip.passengers == 1 %}pasajero{% else %}pasajeros{% endif %}</p>
+          <a class="next-trip-link" href="{{ url_for('client.reservation', reservation_id=trip.reservation_id) }}">Ver el avance de mi reserva</a>
+        </div>
+      </aside>
+    {% else %}
+      <div class="fan" aria-hidden="true">
+        {% for name in ('Valparaíso', 'Montevideo', 'Mendoza') %}
+          {% set picture = foto(name) %}
+          {% if picture %}
+            <figure class="fan-card">
+              {{ photo(picture, '14rem', eager=True) }}
+              <figcaption>{{ name }}</figcaption>
+            </figure>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block content %}
 {% if current %}
 <section class="block" aria-labelledby="current-title">
   <h2 id="current-title">Tus viajes vigentes</h2>

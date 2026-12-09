@@ -87,6 +87,7 @@ La regla "al menos dos destinos para ofrecer el paquete" se valida en la capa de
 | departure_id | INTEGER / INT | FK → departures, `RESTRICT` |
 | unit_price | INTEGER / INT | NOT NULL, > 0 — precio por persona al reservar |
 | total_cost | INTEGER / INT | NOT NULL, > 0 — `unit_price × pasajeros` |
+| contact_phone | TEXT / VARCHAR(20) | NOT NULL — teléfono de contacto con prefijo, por ejemplo `+56 912345678` |
 | status | TEXT / VARCHAR(10) | `confirmed` o `cancelled` |
 | created_at | TEXT / DATETIME | NOT NULL |
 
@@ -96,7 +97,7 @@ La regla "al menos dos destinos para ofrecer el paquete" se valida en la capa de
 | id | INTEGER / INT | PK |
 | reservation_id | INTEGER / INT | FK → reservations, `RESTRICT` |
 | full_name | TEXT / VARCHAR(120) | NOT NULL |
-| document_id | TEXT / VARCHAR(20) | NOT NULL (RUT o pasaporte); `UNIQUE (reservation_id, document_id)` |
+| document_id | TEXT / VARCHAR(20) | NOT NULL (RUT: 8 dígitos y dígito verificador, sin puntos ni guion); `UNIQUE (reservation_id, document_id)` |
 
 ### stage_progress — nueva
 | Columna | Tipo | Restricciones |
@@ -138,3 +139,8 @@ El estado del pasajero se **deriva**: sin avances = *pendiente*; todas las etapa
 1. `stage_progress.completed_by` (FK → `users`): en v2 había un solo responsable por etapa y el término lo sobrescribía. Ahora el inicio y el término guardan cada uno su fecha y su responsable.
 2. Migración automática: al iniciar, `Database.init_schema()` agrega la columna a una base creada en Sprint 2 y la completa con `recorded_by` en las etapas ya terminadas. No se pierden datos.
 3. Regla de negocio sin columna nueva: un mismo documento no puede tener dos reservas confirmadas en la misma salida. No se puede expresar con `UNIQUE` (la salida está en `reservations` y las canceladas liberan el documento), así que se comprueba dentro de la transacción que bloquea la salida.
+
+## Cambios de Sprint 4
+
+1. `reservations.contact_phone`: el teléfono de contacto de la reserva, guardado con su prefijo (`+56 912345678`). El formato lo valida la clase `ContactPhone` antes de guardar.
+2. Migración automática: `Database.init_schema()` agrega la columna a una base anterior con valor vacío; esas reservas se muestran con el teléfono "Sin registrar".

@@ -60,7 +60,7 @@ class ConsoleMenu:
             if choice == "0":
                 return
             pause_after = True
-            if choice.isdigit() and 1 <= int(choice) <= len(options):
+            if choice in {str(number) for number in range(1, len(options) + 1)}:
                 label, action, *rest = options[int(choice) - 1]
                 pause_after = rest[0] if rest else True
                 if pause_after:

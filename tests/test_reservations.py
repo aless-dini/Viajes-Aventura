@@ -5,10 +5,13 @@ from business.exceptions import (BusinessRuleError, NoSlotsError, NotFoundError,
                                  PermissionDeniedError)
 from business.reservation_service import ReservationService
 from domain.exceptions import ValidationError
+from domain.reservation import Passenger
 from domain.user import Session
 from persistence.package_repository import PackageRepository
 from persistence.reservation_repository import ReservationRepository
 from tests.engines import EngineTestCase
+
+PHONE = ("CL", "912345678")
 
 TODAY = date(2026, 11, 25)
 ADMIN = Session(1, "Admin Agencia", "admin")
@@ -63,50 +66,59 @@ class ReservationChecks:
             self.catalog.get_offer("tres")
 
     def test_book_stores_price_total_and_passengers(self):
-        summary = self.service.book(ANA, 5, [("Ana Rojas", "11.111.111-1"),
-                                             ("Luis Rojas", "22222222-2")])
+        summary = self.service.book(ANA, 5, [("Ana Rojas", "111111111"),
+                                             ("Luis Rojas", "222222222")], PHONE)
         self.assertEqual((summary.unit_price, summary.total_cost, summary.passengers),
                          (250000, 500000, 2))
         self.assertEqual(self.catalog.get_offer(5).available_slots, 4)
 
     def test_mini_challenge_three_slots(self):
         departure = self._new_departure(slots=3)
-        self.service.book(ANA, departure, [("Ana Rojas", "11111111-1"),
-                                           ("Luis Rojas", "22222222-2")])
+        self.service.book(ANA, departure, [("Ana Rojas", "111111111"),
+                                           ("Luis Rojas", "222222222")], PHONE)
         with self.assertRaises(NoSlotsError) as context:
-            self.service.book(PEDRO, departure, [("Pedro Soto", "44444444-4"),
-                                                 ("Marta Soto", "55555555-5")])
+            self.service.book(PEDRO, departure, [("Pedro Soto", "444444444"),
+                                                 ("Marta Soto", "555555555")], PHONE)
         self.assertIn("quedan 1", str(context.exception))
-        self.service.book(CARLA, departure, [("Carla Díaz", "33333333-3")])
+        self.service.book(CARLA, departure, [("Carla Díaz", "333333333")], PHONE)
         self.assertEqual(self.catalog.get_offer(departure).available_slots, 0)
         self.assertEqual(len(self.service.my_reservations(PEDRO)), 2)
 
     def test_departure_already_started_cannot_be_booked(self):
         with self.assertRaises(BusinessRuleError):
-            self.service.book(ANA, 2, [("Ana Rojas", "11111111-1")])
+            self.service.book(ANA, 2, [("Ana Rojas", "111111111")], PHONE)
 
     def test_inactive_package_cannot_be_booked(self):
         with self.db.connect() as connection:
             connection.execute("UPDATE packages SET active = 0 WHERE id = 3")
         with self.assertRaises(BusinessRuleError):
-            self.service.book(ANA, 5, [("Ana Rojas", "11111111-1")])
+            self.service.book(ANA, 5, [("Ana Rojas", "111111111")], PHONE)
 
     def test_invalid_passengers_are_rejected(self):
         invalid = [
             [],
-            [("Ana Rojas", "11111111-1"), ("Luis Rojas", "11.111.111-1")],
-            [("", "11111111-1")],
+            [("Ana Rojas", "111111111"), ("Luis Rojas", "111111111")],
+            [("", "111111111")],
             [("Ana Rojas", "12")],
             [("Ana Rojas", "1111'; DROP TABLE x")],
         ]
         for passengers in invalid:
             with self.subTest(passengers=passengers):
                 with self.assertRaises(ValidationError):
-                    self.service.book(ANA, 5, passengers)
+                    self.service.book(ANA, 5, passengers, PHONE)
+
+    def test_rut_accepts_only_eight_digits_and_check_digit(self):
+        for rut in ("11.111.111-1", "11111111-1", "1111111-1", "1111111111", "111111112",
+                    "12345678K", "AB1234567", "P1234567"):
+            with self.subTest(rut=rut):
+                with self.assertRaises(ValidationError):
+                    self.service.book(ANA, 5, [("Ana Rojas", rut)], PHONE)
+        self.assertEqual(Passenger("Ana Rojas", " 10000013k ").document_id, "10000013K")
+        self.assertEqual(Passenger("Ana Rojas", "123456785").document_id, "123456785")
 
     def test_admin_cannot_book(self):
         with self.assertRaises(PermissionDeniedError):
-            self.service.book(ADMIN, 5, [("Admin Agencia", "99999999-9")])
+            self.service.book(ADMIN, 5, [("Admin Agencia", "999999999")], PHONE)
 
     def test_each_client_sees_only_own_reservations(self):
         self.assertEqual({r.reservation_id for r in self.service.my_reservations(ANA)}, {1, 4})
@@ -131,7 +143,7 @@ class ReservationChecks:
     def test_trip_progress(self):
         reservation, stages = self.service.trip_progress(ANA, 1)
         self.assertEqual(reservation.package_name, "Ruta del Vino")
-        ana = [(s.destination, s.status) for s in stages if s.document_id == "11111111-1"]
+        ana = [(s.destination, s.status) for s in stages if s.document_id == "111111111"]
         self.assertEqual(ana, [("Santiago", "completed"), ("Mendoza", "in_progress"),
                                ("Buenos Aires", None)])
 

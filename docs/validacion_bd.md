@@ -55,7 +55,7 @@ Sí: cada fila de `departures` tiene su propio `total_slots` y sus reservas.
 Se deriva de `stage_progress` (solo reservas confirmadas): **pendiente 1**, **viajando 3**, **finalizado 3**.
 
 **7. ¿Qué etapas completó una persona y cuál está cursando?**
-Ana Rojas (11111111-1) en la salida 2: Santiago **completada**, Mendoza **en curso**, Buenos Aires sin iniciar.
+Ana Rojas (111111111) en la salida 2: Santiago **completada**, Mendoza **en curso**, Buenos Aires sin iniciar.
 
 **8. ¿Cada reserva conserva avances, fechas y responsables propios?**
 Sí. El avance se guarda por pasajero de cada reserva, no por persona. Ana tiene avances en la reserva 1 (Ruta del Vino, en curso) y en la reserva 4 (Costa y Capital, finalizada), cada uno con sus fechas y con `recorded_by` = Admin Agencia.

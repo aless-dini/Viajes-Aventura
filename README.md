@@ -148,7 +148,7 @@ Pantalla de inicio: **1. Iniciar sesión**, **2. Registrarme como cliente**, **0
 
 ```
 1. Ver paquetes disponibles        (tabla con fechas, precio y cupos; luego el detalle de una salida, opcional)
-2. Reservar un paquete             (muestra el detalle, pide pasajeros con nombre y RUT/pasaporte y el total antes de confirmar)
+2. Reservar un paquete             (muestra el detalle, pide pasajeros con nombre y RUT, el teléfono de contacto y el total antes de confirmar)
 3. Mis reservas                    (vigentes e historial)
 4. Ver pasajeros, avance e historial ([x] completada, [>] en curso, [ ] pendiente; fecha y responsable de cada cambio)
 5. Cancelar una reserva            (solo propias y antes de que empiece el viaje)
@@ -214,8 +214,8 @@ El administrador prepara la oferta → el cliente reserva → el administrador r
 Con los datos de ejemplo (`python init_db.py --reset`):
 
 1. **Administrador** → 2. Gestionar paquetes y salidas → 1. Registrar paquete: *Capitales del Sur*, precio `380000`, destinos `5, 2` (Montevideo y Buenos Aires). Luego 3. Programar salida: `10-01-2027` al `14-01-2027`, 6 cupos.
-2. Cerrar el programa. **Ana** (`ana@correo.test`) → 2. Reservar un paquete → la salida nueva, 2 pasajeros: *Ana Rojas 11111111-1* y *Luis Rojas 22222222-2* → confirma $760.000.
-3. Probar una entrada inválida: reservar de nuevo la misma salida para `11.111.111-1` → `Ya hay una reserva confirmada en esta salida para el documento 11111111-1`.
+2. Cerrar el programa. **Ana** (`ana@correo.test`) → 2. Reservar un paquete → la salida nueva, 2 pasajeros: *Ana Rojas 111111111* y *Luis Rojas 222222222* → país Enter (Chile, +56) y teléfono `912345678` → confirma $760.000.
+3. Probar entradas inválidas: el RUT `11.111.111-1` se rechaza porque debe ir con 8 dígitos y el verificador, sin puntos ni guion; el teléfono `91234567` se rechaza porque en Chile son 9 dígitos; reservar de nuevo la misma salida para `111111111` → `Ya hay una reserva confirmada en esta salida para el RUT 111111111`.
 4. Para registrar el avance hace falta que el viaje haya empezado. Agregar en `.env` la fecha simulada `APP_TODAY=2027-01-11`, reiniciar, entrar como **administrador** → 6. Registrar avance del viaje → la reserva nueva → Enter (todos) → etapa `1` → `2` (completada).
 5. Reiniciar. **Ana** → 3. Mis reservas y 4. Ver pasajeros, avance e historial: Montevideo completada, con la fecha y el nombre del administrador que la registró.
 6. Quitar `APP_TODAY` del `.env` al terminar. Sin fecha simulada también se puede usar la reserva 1 de los datos de ejemplo (viaje de Ana ya iniciado: Santiago completada, Mendoza en curso).
@@ -306,15 +306,12 @@ Resultado esperado con ambos motores: `Ran 304 tests` y `OK`. Las pruebas compru
 
 ## Documentación
 
-- [Requerimientos v3](docs/requerimientos.md)
-- [Diseño integrado en draw.io: BPMN, casos de uso, clases, servicios y arquitectura](docs/diagramas/diseno_integrado.drawio)
+- [Requerimientos v5](docs/requerimientos.md)
 - [Modelo físico v2](docs/modelo_fisico_v2.md)
 - [Validación de la BD: las diez preguntas y el mini desafío](docs/validacion_bd.md)
 - [Registro de pruebas y correcciones (Sprints 3 y 4)](docs/registro_pruebas.md)
-- [Plan del Sprint 4: interfaz web con Flask](docs/plan_web.md)
-- [Informe técnico (borrador)](docs/informe_tecnico.md)
 - [Uso de herramientas de IA](docs/uso_IA.md)
-- [Modelo físico v1](docs/modelo_fisico_v1.md) (histórico)
+- [Capturas de la interfaz web](docs/capturas/)
 
 ## Flujo de trabajo con Git
 

@@ -9,32 +9,20 @@ PHOTOS = {
         "page": "https://commons.wikimedia.org/wiki/File:Chile_(Santiago)_Panoramic_view_of_city_and_snow-capped_Andes_(33951226871).jpg",
     },
     "mendoza": {
-        "name": "Mendoza",
-        "alt": "Viñedos de Mendoza con los Andes en el horizonte",
-        "by": "Smsuez", "licence": "CC BY-SA 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:BODEGA_SALENTEIN.jpg",
+        "name": "Mendoza", "width": 651,
+        "alt": "Viñedos rojos de otoño y álamos al pie de la cordillera nevada en Mendoza",
     },
     "buenos-aires": {
-        "name": "Buenos Aires",
-        "alt": "Casas de chapa pintadas de colores en Caminito, La Boca",
-        "by": "Lars Curfs", "licence": "CC BY-SA 3.0 NL",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/nl/deed.en",
-        "page": "https://commons.wikimedia.org/wiki/File:Calle_Caminito_in_La_Boca,_Buenos_Aires-2.JPG",
+        "name": "Buenos Aires", "width": 736,
+        "alt": "El Obelisco y la avenida 9 de Julio iluminados al anochecer",
     },
     "montevideo": {
-        "name": "Montevideo",
-        "alt": "Montevideo y su bahía vistos desde el avión",
-        "by": "Rabble", "licence": "CC BY-SA 2.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Montevideo_aerial.jpg",
+        "name": "Montevideo", "width": 683,
+        "alt": "El Palacio Salvo y la bandera de Uruguay bajo el cielo azul",
     },
     "valparaiso": {
-        "name": "Valparaíso",
-        "alt": "Fachadas de calamina amarilla y lila en un cerro de Valparaíso",
-        "by": "LBM1948", "licence": "CC BY-SA 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Fachadas_Valpara%C3%ADso_17.jpg",
+        "name": "Valparaíso", "width": 736,
+        "alt": "Casas de colores en los cerros de Valparaíso frente a la bahía",
     },
 }
 
@@ -62,4 +50,4 @@ def trip_photo(itinerary):
 
 
 def credits():
-    return list(PHOTOS.values())
+    return [photo for photo in PHOTOS.values() if photo.get("by")]

@@ -3,6 +3,7 @@ from collections import namedtuple
 from business.catalog_service import valid_id
 from business.exceptions import BusinessRuleError, NoSlotsError, NotFoundError
 from business.permissions import require_client
+from domain.phone import ContactPhone
 from domain.reservation import CANCELLED, Passenger, Reservation
 
 ReservationGroups = namedtuple("ReservationGroups", "current history")
@@ -13,24 +14,38 @@ class ReservationService:
         self._repository = reservation_repository
         self._catalog = catalog_service
 
-    def prepare(self, session, departure_id, passengers):
+    def bookable_offer(self, session, departure_id):
         require_client(session)
         offer = self._catalog.get_offer(departure_id)
         if not offer.package_active:
             raise BusinessRuleError("Este paquete ya no se ofrece.")
         if offer.start_date <= self._catalog.today():
             raise BusinessRuleError("Esta salida ya comenzó; no se puede reservar.")
-        people = [Passenger(name, document) for name, document in passengers]
-        return offer, Reservation(offer.departure_id, offer.price, people)
+        if offer.available_slots < 1:
+            raise NoSlotsError("Esta salida ya no tiene cupos.")
+        return offer
 
-    def book(self, session, departure_id, passengers):
-        _, reservation = self.prepare(session, departure_id, passengers)
+    def prepare(self, session, departure_id, passengers, phone):
+        offer = self.bookable_offer(session, departure_id)
+        people = [Passenger(name, document) for name, document in passengers]
+        country, number = phone
+        reservation = Reservation(offer.departure_id, offer.price, people,
+                                  ContactPhone(country, number))
+        if offer.available_slots < len(people):
+            raise NoSlotsError(
+                f"No hay cupos suficientes: quedan {offer.available_slots} y pediste "
+                f"{len(people)}."
+            )
+        return offer, reservation
+
+    def book(self, session, departure_id, passengers, phone):
+        _, reservation = self.prepare(session, departure_id, passengers, phone)
         reservation_id, available, repeated = self._repository.create(
             session.user_id, reservation
         )
         if repeated:
             raise BusinessRuleError(
-                "Ya hay una reserva confirmada en esta salida para el documento "
+                "Ya hay una reserva confirmada en esta salida para el RUT "
                 f"{', '.join(repeated)}. Cada persona ocupa un solo cupo por salida."
             )
         if reservation_id is None:

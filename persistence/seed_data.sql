@@ -32,24 +32,24 @@ INSERT INTO departures (id, package_id, start_date, end_date, total_slots) VALUE
     (4, 2, '2026-03-01', '2026-03-05', 8),
     (5, 3, '2027-03-10', '2027-03-15', 6);
 
-INSERT INTO reservations (id, user_id, departure_id, unit_price, total_cost, status, created_at) VALUES
-    (1, 2, 2, 450000, 900000, 'confirmed', '2026-10-01 10:00:00'),
-    (2, 4, 2, 450000, 450000, 'confirmed', '2026-10-02 12:30:00'),
-    (3, 3, 1, 450000, 900000, 'confirmed', '2025-12-01 09:15:00'),
-    (4, 2, 4, 300000, 300000, 'confirmed', '2026-02-01 18:00:00'),
-    (5, 3, 3, 450000, 900000, 'cancelled', '2026-11-01 11:00:00'),
-    (6, 4, 3, 450000, 450000, 'confirmed', '2026-11-10 16:45:00');
+INSERT INTO reservations (id, user_id, departure_id, unit_price, total_cost, status, contact_phone, created_at) VALUES
+    (1, 2, 2, 450000, 900000, 'confirmed', '+56 912345678', '2026-10-01 10:00:00'),
+    (2, 4, 2, 450000, 450000, 'confirmed', '+56 987654321', '2026-10-02 12:30:00'),
+    (3, 3, 1, 450000, 900000, 'confirmed', '+54 1123456789', '2025-12-01 09:15:00'),
+    (4, 2, 4, 300000, 300000, 'confirmed', '+56 912345678', '2026-02-01 18:00:00'),
+    (5, 3, 3, 450000, 900000, 'cancelled', '+54 1123456789', '2026-11-01 11:00:00'),
+    (6, 4, 3, 450000, 450000, 'confirmed', '+56 987654321', '2026-11-10 16:45:00');
 
 INSERT INTO passengers (id, reservation_id, full_name, document_id) VALUES
-    (1, 1, 'Ana Rojas', '11111111-1'),
-    (2, 1, 'Luis Rojas', '22222222-2'),
-    (3, 2, 'Carla Díaz', '33333333-3'),
-    (4, 3, 'Pedro Soto', '44444444-4'),
-    (5, 3, 'Marta Soto', '55555555-5'),
-    (6, 4, 'Ana Rojas', '11111111-1'),
-    (7, 5, 'Pedro Soto', '44444444-4'),
-    (8, 5, 'Marta Soto', '55555555-5'),
-    (9, 6, 'Carla Díaz', '33333333-3');
+    (1, 1, 'Ana Rojas', '111111111'),
+    (2, 1, 'Luis Rojas', '222222222'),
+    (3, 2, 'Carla Díaz', '333333333'),
+    (4, 3, 'Pedro Soto', '444444444'),
+    (5, 3, 'Marta Soto', '555555555'),
+    (6, 4, 'Ana Rojas', '111111111'),
+    (7, 5, 'Pedro Soto', '444444444'),
+    (8, 5, 'Marta Soto', '555555555'),
+    (9, 6, 'Carla Díaz', '333333333');
 
 INSERT INTO stage_progress
     (id, passenger_id, itinerary_stop_id, status, started_at, completed_at, recorded_by, completed_by) VALUES

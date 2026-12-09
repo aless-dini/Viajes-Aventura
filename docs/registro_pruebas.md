@@ -76,12 +76,33 @@ Pruebas de `tests/test_web.py` con `app.test_client()`, en **SQLite y MySQL** (3
 | W6 | XSS | Un paquete llamado `<script>alert(1)</script>` | Se muestra como texto (`&lt;script&gt;`), no se ejecuta. | `test_user_text_is_escaped` |
 | W7 | Redirección abierta | `/login?next=//sitio-falso.test` | Después del login vuelve al inicio, no al otro sitio. | `test_next_cannot_point_to_another_site` |
 | W8 | Reserva en dos pasos | Preparar una reserva y no confirmarla | No se guarda nada hasta confirmar; el total lo calcula el servicio. | `test_booking_reviews_first_and_saves_only_on_confirm` |
-| W9 | Errores con los datos escritos | Confirmar con un documento de un carácter; volver a corregir | Mensaje en español y los cupos no cambian; al corregir, los datos escritos siguen en el formulario. | `test_booking_errors_are_shown_and_nothing_is_saved`, `test_correcting_keeps_the_typed_data` |
+| W9 | Errores con los datos escritos | Confirmar con un RUT de un carácter; volver a corregir | Mensaje en español y los cupos no cambian; al corregir, los datos escritos siguen en el formulario. | `test_booking_errors_are_shown_and_nothing_is_saved`, `test_correcting_keeps_the_typed_data` |
 | W10 | Cancelación | Carla cancela su reserva 6 | Pide confirmar y después libera los cupos. | `test_cancel_asks_first_and_frees_the_slots` |
 | W11 | Editar paquete con reservas | Cambiar el itinerario y el precio de *Ruta del Vino* | El itinerario no cambia, el precio nuevo es $480.000 y las reservas existentes conservan $450.000. | `test_editing_a_package_with_reservations_keeps_its_route`, `test_package_with_reservations_keeps_its_itinerary` |
 | W12 | Avance desde la web | Registrar una etapa para todos o para un pasajero, y un estado inválido | Se guarda con fecha y responsable; el error se muestra en español. | `test_admin_records_progress_for_everyone_or_one_passenger`, `test_progress_errors_are_shown` |
 | W13 | Informe de pasajeros | Filtros por paquete, período y estado | Coincide con el servicio de la consola. | `test_passenger_report_matches_the_service` |
 | W14 | Base caída y clave faltante | Base no disponible / sin `FLASK_SECRET_KEY` | Página 503 en español / la web no arranca y explica cómo generar la clave. | `test_database_down_gives_503_in_spanish`, `test_without_secret_key_the_web_does_not_start` |
+| W15 | Formato del RUT (RF11) | `11.111.111-1`, `11111111-1`, 7 o 10 dígitos, verificador incorrecto (`111111112`), letras; y `10000013k` | Se rechazan con el mensaje del formato o del verificador; `10000013k` se acepta y se guarda como `10000013K`. | `test_rut_accepts_only_eight_digits_and_check_digit`, `test_booking_errors_are_shown_and_nothing_is_saved` |
+| W16 | Teléfono de contacto (RF11) | Chile con 8 o 10 dígitos, con `+56`, espacios o guiones, que empieza con 0, vacío, país fuera de la lista | Se rechaza con un mensaje que dice cuántos dígitos lleva el número de ese país, y lo escrito sigue en el formulario. | `test_chile_needs_exactly_nine_digits`, `test_booking_rejects_a_bad_phone_and_keeps_the_data`, `test_console_booking_rejects_a_short_chilean_phone` |
+| W17 | Cupos antes de revisar | Pedir 7 pasajeros en una salida con menos cupos | Se avisa en el formulario, antes de la página de revisión. | `test_booking_more_people_than_slots_is_stopped_before_the_review` |
+| W18 | Acción repetida | Enviar dos veces el mismo formulario (por ejemplo cancelar una reserva ya cancelada) | Se vuelve a la página anterior con el mensaje en español, sin página de error. | `test_repeated_action_shows_a_message_instead_of_failing` |
+| W19 | Identificadores en la dirección | `/paquetes/0`, `/mis-reservas/99999999999999999999` | 404, sin error interno. | `test_huge_or_zero_ids_in_the_address_give_404`, `test_huge_id_is_not_found_instead_of_crashing` |
+
+### P6 · Revisión de todas las entradas (fallos corregidos)
+
+Después del fallo del RUT se revisaron una por una todas las entradas del sistema. Cada fallo tiene su prueba en `tests/test_input_validation.py` o en la prueba indicada.
+
+| Entrada | Observado antes | Corrección |
+|---|---|---|
+| Números (ids, cupos, cantidad de pasajeros, opción del menú) | Se aceptaban `²`, `٣` (dígito árabe), `1_0` o `+5`; en la consola, `²` en el menú cerraba el programa. | Solo se aceptan dígitos 0-9. |
+| Id enorme en la dirección | `/mis-reservas/99999999999999999999` daba error interno en MySQL. | Un id mayor que el máximo de la base responde 404. |
+| Precio | Se aceptaban `1.5` y `45.0000`. | Solo pesos enteros, con o sin puntos de miles (`450000` o `450.000`). |
+| Fechas | Se aceptaban `20270315`, `2027-W11-1` y el año 0001; una salida podía empezar el año 9999. | Solo DD-MM-AAAA o AAAA-MM-DD, y la salida empieza dentro de los próximos 2 años. |
+| Nombres | Se aceptaban `...` o `-'-`; el nombre completo podía ser una sola palabra. | Deben empezar con letra; el nombre completo y el del pasajero llevan nombre y apellido. |
+| Correo | Se aceptaban `.a@b.co`, `a..b@c.com` y `a@-b.com`. | Formato de correo estricto. |
+| Descripciones | Se aceptaban caracteres de control invisibles. | Se rechazan, salvo los saltos de línea. |
+| Cupos al reservar | Faltaban cupos y recién se avisaba al confirmar. | Se avisa antes de la revisión. |
+| Puerto de MySQL en `.env` | Un valor no numérico daba un error poco claro. | Mensaje que dice que debe ser un número entre 1 y 65535. |
 
 ## Pendientes
 

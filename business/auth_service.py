@@ -5,6 +5,7 @@ import bcrypt
 from business.exceptions import AccountLockedError, AuthenticationError, DuplicateError
 from domain.exceptions import ValidationError
 from domain.user import ADMIN, CLIENT, Session, User
+from domain.validation import clean_name
 from persistence.database import IntegrityViolation
 
 WRONG_CREDENTIALS = "Correo o contraseña incorrectos."
@@ -34,6 +35,7 @@ class AuthService:
     def register_client(self, full_name, email, password, password_confirmation):
         if password != password_confirmation:
             raise ValidationError("Las contraseñas no coinciden.")
+        full_name = clean_name(full_name, "nombre completo")
         return self._create_user(full_name, email, password, CLIENT)
 
     def login(self, email, password):

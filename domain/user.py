@@ -6,7 +6,9 @@ from datetime import timedelta
 from domain.exceptions import ValidationError
 from domain.validation import clean_text
 
-EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
+EMAIL_LOCAL = r"[A-Za-z0-9_%+\-]+(?:\.[A-Za-z0-9_%+\-]+)*"
+EMAIL_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?"
+EMAIL_PATTERN = re.compile(rf"^{EMAIL_LOCAL}@(?:{EMAIL_LABEL}\.)+[A-Za-z]{{2,}}$")
 
 ADMIN = "admin"
 CLIENT = "client"
@@ -97,7 +99,8 @@ class User:
     @staticmethod
     def normalize_email(value):
         text = str(value or "").strip().lower()
-        if not text or len(text) > 150 or not EMAIL_PATTERN.match(text):
+        local = text.split("@")[0]
+        if not text or len(text) > 150 or len(local) > 64 or not EMAIL_PATTERN.match(text):
             raise ValidationError("El correo no tiene un formato válido.")
         return text
 

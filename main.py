@@ -14,8 +14,8 @@ def main():
     print(f"Base de datos en uso -> {app.database.describe()}")
     if config.APP_TODAY:
         print(f"ATENCIÓN: fecha simulada para demostración -> {config.APP_TODAY}")
-    input("Presiona Enter para comenzar...")
     try:
+        input("Presiona Enter para comenzar...")
         StartMenu(app.database, app.auth, clock=app.clock).run()
         print("Hasta pronto.")
     except (KeyboardInterrupt, EOFError):
