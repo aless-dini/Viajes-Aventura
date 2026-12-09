@@ -109,7 +109,7 @@ Se le entregó a la IA una regla y el fragmento que la implementa, y se le pidi�
 
 ## 8. Sprint 4: interfaz web con Flask
 
-**Apoyo de la IA:** escribió el plan por fases ([plan_web.md](plan_web.md)), la capa `web/` (rutas, plantillas, CSS y pruebas con `app.test_client()`), revisó cada pantalla con capturas automáticas en escritorio y celular, y buscó fotos con licencia libre de los destinos.
+**Apoyo de la IA:** escribió el plan por fases, la capa `web/` (rutas, plantillas, CSS y pruebas con `app.test_client()`), revisó cada pantalla con capturas automáticas en escritorio y celular, y buscó fotos con licencia libre de los destinos.
 
 **Decisiones propias:** Flask en vez de Django, que la web llame a los mismos servicios que la consola, qué pantallas tiene cada rol, el CRUD completo de paquetes y la paleta de colores.
 

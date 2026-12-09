@@ -306,15 +306,12 @@ Resultado esperado con ambos motores: `Ran 304 tests` y `OK`. Las pruebas compru
 
 ## Documentación
 
-- [Requerimientos v3](docs/requerimientos.md)
-- [Diseño integrado: BPMN, casos de uso, clases, arquitectura y revisión con IA](docs/diseno_integrado.md)
+- [Requerimientos v5](docs/requerimientos.md)
 - [Modelo físico v2](docs/modelo_fisico_v2.md)
 - [Validación de la BD: las diez preguntas y el mini desafío](docs/validacion_bd.md)
 - [Registro de pruebas y correcciones (Sprints 3 y 4)](docs/registro_pruebas.md)
-- [Plan del Sprint 4: interfaz web con Flask](docs/plan_web.md)
-- [Informe técnico (borrador)](docs/informe_tecnico.md)
 - [Uso de herramientas de IA](docs/uso_IA.md)
-- [Modelo físico v1](docs/modelo_fisico_v1.md) (histórico)
+- [Capturas de la interfaz web](docs/capturas/)
 
 ## Flujo de trabajo con Git
 
