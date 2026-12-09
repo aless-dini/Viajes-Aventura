@@ -63,7 +63,7 @@ La agencia necesita que sus clientes reserven para varios pasajeros, seguir el a
 | Consultar historial de reservas | RF12, RF18 |
 | Seguimiento de reservas (contexto del problema) | RF16, RF17, RF18 |
 | Implementar autenticación de usuarios | RF02, RF03, RNF01, RNF08 |
-| Validar datos ingresados por el usuario | RNF02, RNF03, RF11 (formato del RUT) |
+| Validar datos ingresados por el usuario | RNF02, RNF03, RF11 (formato del RUT y del teléfono) |
 | Proteger credenciales y datos sensibles | RNF01, RNF09, RNF11, RNF12 |
 
 **Decisiones sobre el negocio.**
@@ -106,7 +106,7 @@ Todos los diagramas están en [diagramas/diseno_integrado.drawio](diagramas/dise
 | RF08 Crear paquete | Preparar paquete e itinerario | 2 | `Package` | `packages`, `itinerary_stops` | `test_create_package_keeps_route_in_order` |
 | RF09 Programar salidas | Programar salida | 2 | `Departure` | `departures` | `test_schedule_departure_appears_in_the_catalog` |
 | RF10 Disponibilidad | Consultar paquetes disponibles | 3 | `DepartureOffer` | `departures`, `passengers` | `test_catalog_shows_only_future_departures_with_slots` |
-| RF11 Reservar | Reservar con pasajeros | 3 | `Reservation`, `Passenger` | `reservations`, `passengers` | `test_book_stores_price_total_and_passengers`, `test_rut_accepts_only_eight_digits_and_check_digit` |
+| RF11 Reservar | Reservar con pasajeros | 3 | `Reservation`, `Passenger`, `ContactPhone` | `reservations`, `passengers` | `test_book_stores_price_total_and_passengers`, `test_rut_accepts_only_eight_digits_and_check_digit`, `test_chile_needs_exactly_nine_digits` |
 | RF12 Reservas e historial | Consultar mis reservas e historial | 3 | `Reservation`, `StageStatus` | `reservations`, `stage_progress` | `test_reservations_are_split_into_current_and_history` |
 | RF13 Modificar, retirar y reactivar paquete | Retirar o reactivar paquete | 2 | `Package` | `packages` | `test_package_with_reservations_keeps_its_itinerary` |
 | RF14 Cancelar reserva | Cancelar reserva | 3 | `Reservation` | `reservations.status` | `test_cancel_frees_the_slots` |
@@ -149,10 +149,10 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 
 | Épica | Contenido | Tarjetas |
 |---|---|---|
-| SCRUM-5 · Sprint 1 | Requerimientos, modelo físico v1 y proyecto base | 9 |
-| SCRUM-6 · Sprint 2 | Diseño integrado, MySQL, autenticación y destinos | 16 |
+| SCRUM-5 · Sprint 1 | Requerimientos, modelo físico v1 y proyecto base | 8 |
+| SCRUM-6 · Sprint 2 | Diseño integrado, MySQL, autenticación y destinos | 15 |
 | SCRUM-7 · Sprint 3 | Paquetes, reservas, seguimiento del viaje y consultas | 15 |
-| SCRUM-8 · Sprint 4 | Interfaz web, calidad, informe y entrega | 12 |
+| SCRUM-8 · Sprint 4 | Interfaz web, calidad, informe y entrega | 14 |
 
 **Criterio de priorización.**
 - La prioridad de cada historia es la misma de su requerimiento:
@@ -168,9 +168,9 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 | # | Prioridad | Tarjeta | Tipo | Historia o tarea | Sprint | Estado |
 |---|---|---|---|---|---|---|
 | 1 | Muy alta | SCRUM-42 | Tarea | Tarea 5 · Probar SQLite y cerrar el hito | 1 | Finalizado |
-| 2 | Muy alta | SCRUM-38 | Tarea | Informe técnico completo | 4 | Por hacer |
-| 3 | Muy alta | SCRUM-40 | Tarea | Subir la entrega al AAI (con un día de margen) | 4 | Por hacer |
-| 4 | Muy alta | SCRUM-54 | Tarea | Web 1 · Refactor: fábrica de servicios y lógica fuera de los menús | 4 | En revisión |
+| 2 | Muy alta | SCRUM-38 | Tarea | Informe técnico completo | 4 | Finalizado |
+| 3 | Muy alta | SCRUM-40 | Tarea | Subir la entrega al AAI (con un día de margen) | 4 | Finalizado |
+| 4 | Muy alta | SCRUM-54 | Tarea | Web 1 · Refactor: fábrica de servicios y lógica fuera de los menús | 4 | Finalizado |
 | 5 | Alta | SCRUM-9 | Tarea | Definir roles y orden de trabajo (proyecto individual) | 1 | Finalizado |
 | 6 | Alta | SCRUM-10 | Tarea | Tarea 1 · Redactar requerimientos | 1 | Finalizado |
 | 7 | Alta | SCRUM-11 | Tarea | Revisar y ajustar el Product Backlog | 1 | Finalizado |
@@ -196,13 +196,13 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 | 27 | Alta | SCRUM-48 | Historia | RF12 · Reservas vigentes e historial del viaje para el cliente | 3 | Finalizado |
 | 28 | Alta | SCRUM-49 | Tarea | Error · Una persona podía reservar dos veces la misma salida con el mismo RUT | 3 | Finalizado |
 | 29 | Alta | SCRUM-50 | Tarea | Laboratorio de pruebas y correcciones (ambos motores) | 3 | Finalizado |
-| 30 | Alta | SCRUM-39 | Tarea | Ensayo de la defensa individual | 4 | Por hacer |
-| 31 | Alta | SCRUM-55 | Tarea | Web 2 · Base Flask: configuración, CSRF, errores y plantilla base | 4 | En revisión |
-| 32 | Alta | SCRUM-56 | Tarea | Web 3 · Login, registro y cierre de sesión | 4 | En revisión |
-| 33 | Alta | SCRUM-57 | Tarea | Web 4 · Cliente: catálogo, reserva y mis reservas | 4 | En revisión |
-| 34 | Alta | SCRUM-60 | Tarea | Web 7 · Seguridad, pruebas web y documentación | 4 | En revisión |
+| 30 | Alta | SCRUM-39 | Tarea | Ensayo de la defensa individual | 4 | Finalizado |
+| 31 | Alta | SCRUM-55 | Tarea | Web 2 · Base Flask: configuración, CSRF, errores y plantilla base | 4 | Finalizado |
+| 32 | Alta | SCRUM-56 | Tarea | Web 3 · Login, registro y cierre de sesión | 4 | Finalizado |
+| 33 | Alta | SCRUM-57 | Tarea | Web 4 · Cliente: catálogo, reserva y mis reservas | 4 | Finalizado |
+| 34 | Alta | SCRUM-60 | Tarea | Web 7 · Seguridad, pruebas web y documentación | 4 | Finalizado |
 | 35 | Media | SCRUM-17 | Tarea | Sprint Review y Retrospectiva del Sprint 0 + secciones del informe | 1 | Finalizado |
-| 36 | Media | SCRUM-22 | Historia | RNF11 · Formularios y sesiones seguros | 2 | En revisión |
+| 36 | Media | SCRUM-22 | Historia | RNF11 · Formularios y sesiones seguros | 2 | Finalizado |
 | 37 | Media | SCRUM-43 | Tarea | Tarjeta 1 · Finalizar y validar la base de datos (modelo físico v2) | 2 | Finalizado |
 | 38 | Media | SCRUM-44 | Tarea | Tarjeta 5 · Implementar el CRUD de Destinos por capas (SQLite y MySQL) | 2 | Finalizado |
 | 39 | Media | SCRUM-33 | Historia | RF13 · Retirar y reactivar paquete | 3 | Finalizado |
@@ -212,10 +212,10 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 | 43 | Media | SCRUM-51 | Tarea | Revisión crítica de una regla | 3 | Finalizado |
 | 44 | Media | SCRUM-52 | Tarea | Actualizar modelos y documentación con el código del Sprint 3 | 3 | Finalizado |
 | 45 | Media | SCRUM-34 | Historia | RNF08 · Bloqueo por intentos fallidos | 4 | Finalizado |
-| 46 | Media | SCRUM-35 | Historia | RNF05 · Manejo de errores | 4 | Por hacer |
-| 47 | Media | SCRUM-36 | Historia | RNF04 · Prueba completa en MySQL desde cero | 4 | Por hacer |
-| 48 | Media | SCRUM-58 | Tarea | Web 5 · Admin: destinos, paquetes y salidas | 4 | En revisión |
-| 49 | Media | SCRUM-59 | Tarea | Web 6 · Admin: reservas, avance del viaje e informe de pasajeros | 4 | En revisión |
+| 46 | Media | SCRUM-35 | Historia | RNF05 · Manejo de errores | 4 | Finalizado |
+| 47 | Media | SCRUM-36 | Historia | RNF04 · Prueba completa en MySQL desde cero | 4 | Finalizado |
+| 48 | Media | SCRUM-58 | Tarea | Web 5 · Admin: destinos, paquetes y salidas | 4 | Finalizado |
+| 49 | Media | SCRUM-59 | Tarea | Web 6 · Admin: reservas, avance del viaje e informe de pasajeros | 4 | Finalizado |
 | 50 | Baja | SCRUM-27 | Historia | RF15 · Cerrar sesión | 2 | Finalizado |
 | 51 | Baja | SCRUM-53 | Tarea | Unificar «Ver paquetes» y «Ver detalle de una salida» en el menú del cliente | 3 | Finalizado |
 | 52 | Baja | SCRUM-37 | Historia | RF14 · Cancelar reserva | 4 | Finalizado |
@@ -227,7 +227,7 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 | **1 · Hito 1** (semana 15) | 18 al 22 de nov. | Requerimientos priorizados, modelo físico v1, proyecto base por capas y prueba de SQLite | SCRUM-9, 10, 11, 15, 16, 41, 42 | `requerimientos.md` v1, `modelo_fisico_v1.md`, estructura de capas, prueba de SQLite | PR #1 y #2 (19-11) |
 | **2 · Diseño integrado, login y destinos** (semana 16) | 23 al 29 de nov. | Diseñar los tres hitos y demostrar un CRUD por capas con SQLite y MySQL | SCRUM-12, 13, 14, 18–21, 23–27, 43, 44 | Modelo v2, 3 BPMN, casos de uso, clases, CRUD de destinos, login con roles y bcrypt | PR #3 (25-11) |
 | **3 · Paquetes y reservas** (semana 17) | 30 de nov. al 6 de dic. | Paquetes con itinerario, salidas, reservas con pasajeros, avance del viaje e historial | SCRUM-28–33, 45–53 | Sistema completo en consola, 203 pruebas en ambos motores, registro de pruebas | PR #4 (03-12) |
-| **4 · Interfaz web e informe** (semana 18) | 7 al 13 de dic. | Interfaz web con Flask sobre las mismas capas, informe final, defensa y entrega | SCRUM-54–60, 22, 38, 39, 40 | Versión web para los dos roles, diagramas en draw.io, 306 pruebas, informe técnico, entrega en el AAI | PR #5, #6 y #7 (07-12) y PR final |
+| **4 · Interfaz web e informe** (semana 18) | 7 al 13 de dic. | Interfaz web con Flask sobre las mismas capas, informe final, defensa y entrega | SCRUM-54–60, 22, 38, 39, 40 | Versión web para los dos roles, diagramas en draw.io, 329 pruebas, informe técnico, entrega en el AAI | PR #5, #6 y #7 (07-12) y PR final |
 
 **Definición de terminado.** Una tarjeta pasa a *Finalizado* cuando se cumplen estas condiciones:
 1. cumple su criterio de aceptación;
@@ -247,7 +247,7 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 | 1 | Escribir los requerimientos y el modelo antes del código dio una base estable para los sprints siguientes. | La revisión del hito dejó observaciones que se corrigieron en un segundo PR (#2) el mismo día. |
 | 2 | El CRUD de destinos por capas funcionó igual en SQLite y en MySQL con las mismas pruebas. | Se agregó el login con roles del lado del cliente, que faltaba, y se definió la política de eliminar o retirar destinos. |
 | 3 | El laboratorio de pruebas encontró que una persona podía reservar dos veces la misma salida (SCRUM-49); se corrigió y se documentó. | "Modificar paquete" pasó a "retirar y reactivar" para no perder el historial, y se unificaron dos opciones del menú del cliente (SCRUM-53). |
-| 4 | Hacer primero el refactor (SCRUM-54) permitió que la web llamara a los mismos servicios que la consola, sin duplicar reglas. | Se agregó la edición de paquetes para completar el CRUD (RF13), el diseño se ajustó en varias revisiones del Product Owner y se fijó el formato del RUT (RF11). |
+| 4 | Hacer primero el refactor (SCRUM-54) permitió que la web llamara a los mismos servicios que la consola, sin duplicar reglas. | Se agregó la edición de paquetes para completar el CRUD (RF13), el diseño se ajustó en varias revisiones del Product Owner, se fijó el formato del RUT (RF11), se agregó el teléfono de contacto a la reserva y se revisaron todas las entradas (registro de pruebas, P6). |
 
 *[Insertar capturas de Jira: backlog y tablero de cada sprint.]*
 
@@ -307,7 +307,7 @@ El backlog se organiza en **4 épicas, una por sprint**, con **52 tarjetas**:
 | `persistence/` | Conexión a SQLite y MySQL, repositorios con SQL parametrizado, esquemas y datos de ejemplo. |
 | `presentation/` | Menús de consola por rol. |
 | `web/` | Interfaz web con Flask: rutas por rol (`auth`, `client`, `admin`), plantillas, CSS y fotos. |
-| `tests/` | 306 pruebas automáticas, en SQLite y en MySQL. |
+| `tests/` | 329 pruebas automáticas, en SQLite y en MySQL. |
 
 - **Puntos de entrada:** `main.py` (consola) y `run_web.py` (web). Los dos usan el arranque común de `startup.py`, que lee `.env`, prepara la base y crea el administrador.
 - **CRUD operativo:** destinos (crear, modificar, eliminar o retirar, listar), paquetes (crear, modificar, retirar y reactivar), salidas, reservas (crear, consultar y cancelar) y avance del viaje.
@@ -334,9 +334,13 @@ Destinos, paquetes, salidas, reservas, pasajeros y avance del viaje se guardan e
 
 ![Paquetes con salidas y cupos disponibles](capturas/03-paquetes.png)
 
-![Reserva: pasajeros con nombre y RUT](capturas/04-reservar.png)
+![Reserva: pasajeros con nombre y RUT, y teléfono de contacto con el prefijo del país](capturas/04-reservar.png)
 
 ![RUT con puntos y guion rechazado](capturas/05-reservar-rut-invalido.png)
+
+![Revisión antes de confirmar: pasajeros, teléfono y total](capturas/11-reservar-revisar.png)
+
+![Teléfono de Chile con menos de 9 dígitos rechazado](capturas/12-reservar-telefono-invalido.png)
 
 ![El cliente ve el avance de su viaje con fecha y responsable](capturas/06-mis-reservas-avance.png)
 
@@ -352,7 +356,7 @@ Destinos, paquetes, salidas, reservas, pasajeros y avance del viaje se guardan e
 
 ### 6.3 Pruebas
 
-`python -m unittest discover -s tests`: **306 pruebas, OK** en SQLite y en MySQL 8.0.
+`python -m unittest discover -s tests`: **329 pruebas, OK** en SQLite y en MySQL 8.0.
 
 | Tema | Caso | Resultado |
 |---|---|---|
@@ -383,4 +387,4 @@ Ejemplos de sugerencias descartadas o modificadas:
 - en la web, la IA cambió también las fotos de las tarjetas cuando solo se pidieron fondos nuevos, y se revirtió (caso 8.7);
 - para el RUT se adoptó la propuesta de comprobar el dígito verificador, dejando la regla en el dominio para que valga en la consola y en la web (caso 8.8).
 
-La versión final del código se probó con las 306 pruebas automáticas y con pruebas manuales en la consola y en el navegador, en escritorio y en celular.
+La versión final del código se probó con las 329 pruebas automáticas y con pruebas manuales en la consola y en el navegador, en escritorio y en celular.

@@ -7,7 +7,7 @@ from persistence.package_repository import AVAILABLE_SLOTS
 SUMMARY_SELECT = """
     SELECT r.id, r.user_id, r.departure_id, pk.name, d.start_date, d.end_date,
            (SELECT COUNT(*) FROM passengers p WHERE p.reservation_id = r.id),
-           r.unit_price, r.total_cost, r.status, r.created_at
+           r.unit_price, r.total_cost, r.status, r.created_at, r.contact_phone
     FROM reservations r
     JOIN departures d ON d.id = r.departure_id
     JOIN packages pk ON pk.id = d.package_id
@@ -38,10 +38,10 @@ class ReservationRepository:
             if repeated or available < len(reservation.passengers):
                 return None, available, repeated
             cursor = connection.execute(
-                "INSERT INTO reservations (user_id, departure_id, unit_price, total_cost, status) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO reservations (user_id, departure_id, unit_price, total_cost, "
+                "status, contact_phone) VALUES (?, ?, ?, ?, ?, ?)",
                 (user_id, reservation.departure_id, reservation.unit_price,
-                 reservation.total_cost, CONFIRMED),
+                 reservation.total_cost, CONFIRMED, str(reservation.contact_phone)),
             )
             reservation_id = cursor.lastrowid
             for passenger in reservation.passengers:
@@ -177,8 +177,9 @@ class ReservationRepository:
     @staticmethod
     def _to_summary(row):
         (reservation_id, user_id, departure_id, name, start, end, passengers,
-         unit_price, total, status, created_at) = row
+         unit_price, total, status, created_at, phone) = row
         return ReservationSummary(
             reservation_id, user_id, departure_id, name, to_date(start), to_date(end),
             int(passengers), int(unit_price), int(total), status, to_datetime(created_at),
+            phone,
         )

@@ -1,5 +1,5 @@
 from domain.exceptions import ValidationError
-from domain.validation import clean_text
+from domain.validation import clean_description, clean_text
 
 
 class Destination:
@@ -45,12 +45,7 @@ class Destination:
 
     @description.setter
     def description(self, value):
-        text = (value or "").strip()
-        if len(text) > self.DESCRIPTION_MAX:
-            raise ValidationError(
-                f"La descripción no puede superar los {self.DESCRIPTION_MAX} caracteres."
-            )
-        self.__description = text or None
+        self.__description = clean_description(value, self.DESCRIPTION_MAX)
 
     @property
     def active(self):

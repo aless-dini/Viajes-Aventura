@@ -32,13 +32,13 @@ INSERT INTO departures (id, package_id, start_date, end_date, total_slots) VALUE
     (4, 2, '2026-03-01', '2026-03-05', 8),
     (5, 3, '2027-03-10', '2027-03-15', 6);
 
-INSERT INTO reservations (id, user_id, departure_id, unit_price, total_cost, status, created_at) VALUES
-    (1, 2, 2, 450000, 900000, 'confirmed', '2026-10-01 10:00:00'),
-    (2, 4, 2, 450000, 450000, 'confirmed', '2026-10-02 12:30:00'),
-    (3, 3, 1, 450000, 900000, 'confirmed', '2025-12-01 09:15:00'),
-    (4, 2, 4, 300000, 300000, 'confirmed', '2026-02-01 18:00:00'),
-    (5, 3, 3, 450000, 900000, 'cancelled', '2026-11-01 11:00:00'),
-    (6, 4, 3, 450000, 450000, 'confirmed', '2026-11-10 16:45:00');
+INSERT INTO reservations (id, user_id, departure_id, unit_price, total_cost, status, contact_phone, created_at) VALUES
+    (1, 2, 2, 450000, 900000, 'confirmed', '+56 912345678', '2026-10-01 10:00:00'),
+    (2, 4, 2, 450000, 450000, 'confirmed', '+56 987654321', '2026-10-02 12:30:00'),
+    (3, 3, 1, 450000, 900000, 'confirmed', '+54 1123456789', '2025-12-01 09:15:00'),
+    (4, 2, 4, 300000, 300000, 'confirmed', '+56 912345678', '2026-02-01 18:00:00'),
+    (5, 3, 3, 450000, 900000, 'cancelled', '+54 1123456789', '2026-11-01 11:00:00'),
+    (6, 4, 3, 450000, 450000, 'confirmed', '+56 987654321', '2026-11-10 16:45:00');
 
 INSERT INTO passengers (id, reservation_id, full_name, document_id) VALUES
     (1, 1, 'Ana Rojas', '111111111'),

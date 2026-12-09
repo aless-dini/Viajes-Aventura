@@ -11,6 +11,7 @@
     {% if trip %}<div><dt>Viaje</dt><dd>{{ trip|capitalize }}</dd></div>{% endif %}
     <div><dt>Por persona</dt><dd>{{ reservation.unit_price|clp }}</dd></div>
     <div><dt>Total</dt><dd>{{ reservation.total_cost|clp }}</dd></div>
+    <div><dt>Teléfono</dt><dd>{{ reservation.contact_phone or 'Sin registrar' }}</dd></div>
   </dl>
   {% if can_cancel %}
     <p class="trip-actions"><a class="button button-quiet" href="{{ url_for('client.cancel', reservation_id=reservation.reservation_id) }}">Cancelar reserva</a></p>

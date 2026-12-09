@@ -2,6 +2,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from business.exceptions import BusinessRuleError
 from domain.exceptions import ValidationError
+from domain.phone import COUNTRIES, DEFAULT_COUNTRY
 from domain.reservation import CANCELLED, COMPLETED, CONFIRMED, Reservation, trip_status
 from web.auth import login_required
 from web.forms import ActionForm
@@ -20,10 +21,8 @@ def _client_only():
 
 
 def _passenger_count(value, available):
-    try:
-        number = int(value)
-    except (TypeError, ValueError):
-        number = 1
+    text = str(value or "").strip()
+    number = int(text) if text.isascii() and text.isdigit() and len(text) <= 2 else 1
     upper = max(1, min(Reservation.MAX_PASSENGERS, available))
     return max(1, min(number, upper))
 
@@ -32,6 +31,10 @@ def _read_passengers(form):
     count = _passenger_count(form.get("pasajeros"), Reservation.MAX_PASSENGERS)
     return [(form.get(f"nombre_{number}", "").strip(), form.get(f"documento_{number}", "").strip())
             for number in range(1, count + 1)]
+
+
+def _read_phone(form):
+    return (form.get("pais", DEFAULT_COUNTRY).strip(), form.get("telefono", "").strip())
 
 
 def _booking_problem(offer, today):
@@ -71,16 +74,18 @@ def book(departure_id):
     form = ActionForm()
     if request.method == "GET":
         count = _passenger_count(request.args.get("pasajeros"), offer.available_slots)
-        return _book_page(offer, form, [("", "")] * count, problem)
+        return _book_page(offer, form, [("", "")] * count, (DEFAULT_COUNTRY, ""), problem)
     if not form.validate_on_submit():
         abort(400)
+    phone = _read_phone(request.form)
     passengers = _read_passengers(request.form)
     if request.form.get("paso") == "corregir":
-        return _book_page(offer, form, passengers, problem)
+        return _book_page(offer, form, passengers, phone, problem)
     try:
-        _, reservation = services.reservations.prepare(services.session, departure_id, passengers)
+        _, reservation = services.reservations.prepare(services.session, departure_id,
+                                                        passengers, phone)
     except (ValidationError, BusinessRuleError) as error:
-        return _book_page(offer, form, passengers, problem, str(error))
+        return _book_page(offer, form, passengers, phone, problem, str(error))
     return render_template("reserva_revisar.html", offer=offer, form=form,
                            reservation=reservation)
 
@@ -95,20 +100,21 @@ def confirm(departure_id):
     if not form.validate_on_submit():
         abort(400)
     passengers = _read_passengers(request.form)
+    phone = _read_phone(request.form)
     try:
-        summary = services.reservations.book(services.session, departure_id, passengers)
+        summary = services.reservations.book(services.session, departure_id, passengers, phone)
     except (ValidationError, BusinessRuleError) as error:
         offer = services.catalog.get_offer(departure_id)
-        return _book_page(offer, form, passengers,
+        return _book_page(offer, form, passengers, phone,
                           _booking_problem(offer, services.catalog.today()), str(error))
     flash(f"Reserva N° {summary.reservation_id} confirmada.", "ok")
     return redirect(url_for("client.reservation", reservation_id=summary.reservation_id))
 
 
-def _book_page(offer, form, passengers, problem=None, error=None):
+def _book_page(offer, form, passengers, phone, problem=None, error=None):
     upper = max(1, min(Reservation.MAX_PASSENGERS, offer.available_slots))
     return render_template("reservar.html", offer=offer, form=form, passengers=passengers,
-                           problem=problem, error=error,
+                           phone=phone, countries=COUNTRIES, problem=problem, error=error,
                            max_passengers=upper), 400 if error else 200
 
 

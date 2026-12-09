@@ -402,6 +402,8 @@ h2 {
 
 .passenger { border: 0; padding: 0; margin: 0 0 0.5rem; }
 
+.contact-line { margin: 1rem 0 0; }
+
 .passenger-title { font-weight: 600; padding: 0; margin-bottom: 0.75rem; }
 
 .count-form { display: flex; align-items: end; gap: 0.75rem; margin-bottom: 1.5rem; }

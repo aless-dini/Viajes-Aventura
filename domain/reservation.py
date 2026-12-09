@@ -4,7 +4,8 @@ from datetime import date, datetime
 from typing import Optional
 
 from domain.exceptions import ValidationError
-from domain.validation import clean_text
+from domain.phone import ContactPhone
+from domain.validation import clean_name
 
 RUT_PATTERN = re.compile(r"^[0-9]{8}[0-9K]$")
 RUT_FORMAT_ERROR = (
@@ -48,7 +49,7 @@ def trip_status(completed_stages, started_stages, total_stages):
 
 class Passenger:
     def __init__(self, full_name, document_id):
-        self.full_name = clean_text(full_name, "nombre del pasajero", 120, min_length=3)
+        self.full_name = clean_name(full_name, "nombre del pasajero")
         self.document_id = self.normalize_document(document_id)
 
     @staticmethod
@@ -70,7 +71,9 @@ def rut_check_digit(digits):
 class Reservation:
     MAX_PASSENGERS = 10
 
-    def __init__(self, departure_id, unit_price, passengers):
+    def __init__(self, departure_id, unit_price, passengers, contact_phone):
+        if not isinstance(contact_phone, ContactPhone):
+            raise ValidationError("La reserva necesita un teléfono de contacto.")
         if not passengers:
             raise ValidationError("La reserva debe tener al menos un pasajero.")
         if len(passengers) > self.MAX_PASSENGERS:
@@ -79,12 +82,13 @@ class Reservation:
             )
         documents = [passenger.document_id for passenger in passengers]
         if len(set(documents)) != len(documents):
-            raise ValidationError("Hay pasajeros con el mismo documento.")
+            raise ValidationError("Hay dos pasajeros con el mismo RUT.")
         if not isinstance(unit_price, int) or unit_price <= 0:
             raise ValidationError("El precio de la reserva no es válido.")
         self.departure_id = departure_id
         self.unit_price = unit_price
         self.passengers = list(passengers)
+        self.contact_phone = contact_phone
 
     @property
     def total_cost(self):
@@ -104,6 +108,7 @@ class ReservationSummary:
     total_cost: int
     status: str
     created_at: datetime
+    contact_phone: str = ""
 
     @property
     def status_name(self):

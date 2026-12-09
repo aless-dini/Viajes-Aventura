@@ -1,8 +1,12 @@
+from datetime import timedelta
+
 from business.catalog_service import valid_id
 from business.exceptions import BusinessRuleError, DuplicateError, NotFoundError
 from business.permissions import require_admin
 from domain.package import Departure, Package
 from persistence.database import IntegrityViolation
+
+MAX_YEARS_AHEAD = 2
 
 
 class PackageService:
@@ -85,8 +89,13 @@ class PackageService:
                 f"El paquete {package.name} está retirado; reactívalo para programar salidas."
             )
         departure = Departure(package.package_id, start_date, end_date, total_slots)
-        if departure.start_date <= self._today():
+        today = self._today()
+        if departure.start_date <= today:
             raise BusinessRuleError("La salida debe comenzar después de hoy.")
+        if departure.start_date > today + timedelta(days=365 * MAX_YEARS_AHEAD):
+            raise BusinessRuleError(
+                f"La salida debe comenzar dentro de los próximos {MAX_YEARS_AHEAD} años."
+            )
         if self._repository.departure_on(package.package_id, departure.start_date) is not None:
             raise DuplicateError(
                 f"El paquete {package.name} ya tiene una salida que comienza ese día."

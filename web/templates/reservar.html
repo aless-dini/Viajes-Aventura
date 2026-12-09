@@ -36,11 +36,23 @@
             </div>
             <div class="field">
               <label class="field-label" for="documento_{{ n }}">RUT</label>
-              <input class="field-input" id="documento_{{ n }}" name="documento_{{ n }}" value="{{ document }}" maxlength="9" pattern="[0-9]{8}[0-9Kk]" autocomplete="off" aria-describedby="documento-hint">
+              <input class="field-input" id="documento_{{ n }}" name="documento_{{ n }}" value="{{ document }}" maxlength="9" pattern="[0-9]{8}[0-9Kk]" autocomplete="off">
             </div>
           </fieldset>
         {% endfor %}
-        <p class="field-hint" id="documento-hint">8 dígitos y el dígito verificador, sin puntos ni guion. Por ejemplo, 123456785.</p>
+        <fieldset class="passenger">
+          <legend class="passenger-title">Teléfono de contacto</legend>
+          <div class="field">
+            <label class="field-label" for="pais">País</label>
+            <select class="field-input" id="pais" name="pais">
+              {% for country in countries %}<option value="{{ country.code }}"{% if country.code == phone[0] %} selected{% endif %}>{{ country.name }} (+{{ country.prefix }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="telefono">Número</label>
+            <input class="field-input" id="telefono" name="telefono" value="{{ phone[1] }}" maxlength="11" inputmode="numeric" pattern="[0-9]*" autocomplete="tel-national">
+          </div>
+        </fieldset>
         <button class="button" type="submit">Revisar la reserva</button>
       </form>
     {% endif %}

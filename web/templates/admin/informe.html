@@ -36,13 +36,13 @@
   <div class="table-wrap">
     <table class="report">
       <thead>
-        <tr><th scope="col">Pasajero</th><th scope="col">Documento</th><th scope="col">Reserva</th><th scope="col">Cliente</th><th scope="col">Paquete</th><th scope="col">Sale</th><th scope="col">Estado</th></tr>
+        <tr><th scope="col">Pasajero</th><th scope="col">RUT</th><th scope="col">Reserva</th><th scope="col">Cliente</th><th scope="col">Paquete</th><th scope="col">Sale</th><th scope="col">Estado</th></tr>
       </thead>
       <tbody>
         {% for row in rows %}
           <tr>
             <td data-label="Pasajero">{{ row.passenger_name }}</td>
-            <td data-label="Documento" class="num">{{ row.document_id }}</td>
+            <td data-label="RUT" class="num">{{ row.document_id }}</td>
             <td data-label="Reserva"><a href="{{ url_for('admin.reservation', reservation_id=row.reservation_id) }}">N°&nbsp;{{ row.reservation_id }}</a></td>
             <td data-label="Cliente">{{ row.client_name }}</td>
             <td data-label="Paquete">{{ row.package_name }}</td>

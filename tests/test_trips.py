@@ -11,6 +11,8 @@ from persistence.package_repository import PackageRepository
 from persistence.reservation_repository import ReservationRepository
 from tests.engines import EngineTestCase
 
+PHONE = ("CL", "912345678")
+
 NOW = datetime(2026, 11, 25, 9, 30)
 ADMIN = Session(1, "Admin Agencia", "admin")
 ANA = Session(2, "Ana Rojas", "client")
@@ -32,22 +34,22 @@ class TripChecks:
                     if stage.document_id == passenger and stage.visit_order == order)
 
     def test_same_document_cannot_be_booked_twice_on_a_departure(self):
-        self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")])
+        self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")], PHONE)
         with self.assertRaises(BusinessRuleError) as context:
             self.bookings.book(PEDRO, 5, [("Ana Rojas", "111111111"),
-                                          ("Pedro Soto", "444444444")])
+                                          ("Pedro Soto", "444444444")], PHONE)
         self.assertIn("111111111", str(context.exception))
         offer = self.bookings._catalog.get_offer(5)
         self.assertEqual(offer.available_slots, 5)
         self.assertEqual(len(self.bookings.my_reservations(PEDRO)), 2)
 
     def test_cancelled_reservation_frees_the_document(self):
-        first = self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")])
+        first = self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")], PHONE)
         self.bookings.cancel(ANA, first.reservation_id)
-        self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")])
+        self.bookings.book(ANA, 5, [("Ana Rojas", "111111111")], PHONE)
 
     def test_same_document_on_another_departure_is_allowed(self):
-        self.bookings.book(ANA, 5, [("Carla Díaz", "333333333")])
+        self.bookings.book(ANA, 5, [("Carla Díaz", "333333333")], PHONE)
 
     def test_complete_current_stage_for_all_passengers_keeps_date_and_person(self):
         count = self.trips.record_stage(1, 2, COMPLETED)

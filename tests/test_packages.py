@@ -62,7 +62,9 @@ class PackageChecks:
                  ("10-01-2027", "09-01-2027", 5, ValidationError),
                  ("10-01-2027", "15-01-2027", 0, ValidationError),
                  ("31-02-2027", "05-03-2027", 5, ValidationError),
-                 ("10-03-2027", "15-03-2027", 5, DuplicateError)]
+                 ("10-03-2027", "15-03-2027", 5, DuplicateError),
+                 ("10-01-9999", "15-01-9999", 5, BusinessRuleError),
+                 ("10-01-2029", "15-01-2029", 5, BusinessRuleError)]
         for start, end, slots, error in cases:
             with self.subTest(start=start, end=end, slots=slots):
                 with self.assertRaises(error):

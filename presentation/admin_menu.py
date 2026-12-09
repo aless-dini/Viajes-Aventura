@@ -55,6 +55,7 @@ class AdminMenu(ConsoleMenu):
                     f"{day(reservation.end_date)} · {reservation.status_name}")
         self._print(f"Precio contratado: {money(reservation.unit_price)} por persona, "
                     f"total {money(reservation.total_cost)}")
+        self._print(f"Teléfono de contacto: {reservation.contact_phone or 'sin registrar'}")
         print_stages(self._print, stages, numbered=True)
 
     def _record_stage(self):
@@ -84,7 +85,7 @@ class AdminMenu(ConsoleMenu):
         if not rows:
             self._print("No hay pasajeros con esos filtros.")
             return
-        self._print(f"\n{'Pasajero':<18} {'Documento':<12} {'Res.':>4}  {'Cliente':<14} "
+        self._print(f"\n{'Pasajero':<18} {'RUT':<12} {'Res.':>4}  {'Cliente':<14} "
                     f"{'Paquete':<16} {'Inicio':<11} Estado")
         for row in rows:
             self._print(f"{row.passenger_name:<18} {row.document_id:<12} {row.reservation_id:>4}  "

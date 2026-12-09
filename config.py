@@ -21,7 +21,7 @@ SQLITE_PATH = resolve_path(os.getenv("SQLITE_PATH", "viajes_aventura.db"))
 
 MYSQL_SETTINGS = {
     "host": os.getenv("MYSQL_HOST", "localhost"),
-    "port": int(os.getenv("MYSQL_PORT", "3306")),
+    "port": os.getenv("MYSQL_PORT", "3306").strip(),
     "user": os.getenv("MYSQL_USER", ""),
     "password": os.getenv("MYSQL_PASSWORD", ""),
     "database": os.getenv("MYSQL_DATABASE", "viajes_aventura"),

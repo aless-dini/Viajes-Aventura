@@ -86,9 +86,16 @@ class Database:
 
     def _open(self):
         if self.engine == "mysql":
+            settings = dict(self.mysql_settings)
+            port = str(settings.get("port", "3306"))
+            if not (port.isascii() and port.isdigit() and 0 < int(port) < 65536):
+                raise DatabaseError(
+                    "MYSQL_PORT del archivo .env debe ser un número entre 1 y 65535."
+                )
+            settings["port"] = int(port)
             driver = _load_mysql_driver()
             try:
-                return driver.connect(**self.mysql_settings), driver.Error
+                return driver.connect(**settings), driver.Error
             except driver.Error as error:
                 raise DatabaseError(
                     "No se pudo conectar a MySQL. Revisa que el servicio esté iniciado "
@@ -141,6 +148,17 @@ class Database:
     def init_schema(self):
         self.run_script(SCHEMA_FILES[self.engine])
         self._add_completed_by()
+        self._add_contact_phone()
+
+    def _add_contact_phone(self):
+        with self.connect() as connection:
+            if "contact_phone" in self._column_names(connection, "reservations"):
+                return
+            column_type = "VARCHAR(20)" if self.engine == "mysql" else "TEXT"
+            connection.execute(
+                f"ALTER TABLE reservations ADD COLUMN contact_phone {column_type} "
+                "NOT NULL DEFAULT ''"
+            )
 
     def _column_names(self, connection, table):
         if self.engine == "mysql":

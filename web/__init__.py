@@ -1,6 +1,7 @@
 from datetime import timedelta
+from urllib.parse import urlparse
 
-from flask import Flask, g, render_template, request, session
+from flask import Flask, flash, g, redirect, render_template, request, session, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 import config
@@ -128,6 +129,16 @@ def _error_page(status):
     return render_template("error.html", status=status, title=title, text=text), status
 
 
+def _previous_page():
+    from web.auth import safe_next
+    parts = urlparse(request.referrer or "")
+    if parts.netloc == request.host:
+        target = safe_next(parts.path + (f"?{parts.query}" if parts.query else ""))
+        if target:
+            return target
+    return url_for("auth.home")
+
+
 def _register_error_handlers(app):
     @app.errorhandler(PermissionDeniedError)
     def permission_denied(_error):
@@ -144,6 +155,13 @@ def _register_error_handlers(app):
     @app.errorhandler(CSRFError)
     def csrf_failed(_error):
         return _error_page(400)
+
+    @app.errorhandler(ViajesAventuraError)
+    def rule_broken(error):
+        if request.method != "POST":
+            return _error_page(404)
+        flash(str(error), "error")
+        return redirect(_previous_page())
 
     for status in (400, 403, 404, 405, 500):
         app.register_error_handler(status, lambda _error, status=status: _error_page(status))

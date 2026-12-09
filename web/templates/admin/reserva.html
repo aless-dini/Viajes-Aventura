@@ -12,6 +12,7 @@
       {% if trip %}<div><dt>Viaje</dt><dd>{{ trip|capitalize }}</dd></div>{% endif %}
       <div><dt>Por persona</dt><dd>{{ reservation.unit_price|clp }}</dd></div>
       <div><dt>Total</dt><dd>{{ reservation.total_cost|clp }}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ reservation.contact_phone or 'Sin registrar' }}</dd></div>
     </dl>
     <h2 class="section-title">Pasajeros y avance</h2>
     <div class="travellers">

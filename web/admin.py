@@ -122,7 +122,8 @@ def _read_route():
     chosen = []
     for position, raw_id in enumerate(request.form.getlist("destino")):
         order = request.form.get(f"orden_{raw_id}", "").strip()
-        rank = int(order) if order.isdigit() else 1000 + position
+        valid = order.isascii() and order.isdigit() and len(order) <= 3
+        rank = int(order) if valid else 1000 + position
         chosen.append((rank, raw_id))
     ranks = [rank for rank, _ in chosen]
     if len(set(ranks)) != len(ranks):
